@@ -23,6 +23,10 @@ Saat klik **Jadi Host**, pilih salah satu:
     ❄️ Freeze (lawan tidak bisa jawab soal berikutnya) · 💣 Bom (lawan mundur 2) · 🚀 Roket (maju 3) ·
     🛡️ Perisai (tahan 1 serangan) · 💡 Bocoran (hapus 2 jawaban salah).
 
+- **🔎 SEO Squad** — quiz bergambar khusus Team SEO: 3 ronde (✍️ Bikin Artikel · 🧰 Tools SEO · ⚙️ Teknis & Strategi),
+  tiap ronde juara 1-2-3. Setiap soal punya ilustrasi SVG (SERP, kode, kerangka artikel, dasbor, grafik, diagram link);
+  banyak soal menunjuk bagian gambar yang ditandai. Soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
+
 ## Teknologi
 - HTML + CSS + JavaScript murni (tanpa build).
 - Koneksi realtime host ↔ pemain lewat broker MQTT publik di WebSocket aman port 443 (`wss://public.cloud.shiftr.io`, cadangan EMQX & HiveMQ) — `net.js` + `assets/mqtt.min.js` (mqtt.js, MIT). Jalan di data seluler maupun Wi-Fi kantor, **tidak butuh server/database**. Host berperan sebagai "server" — **tab host harus tetap terbuka** selama game.

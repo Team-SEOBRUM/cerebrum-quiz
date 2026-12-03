@@ -68,18 +68,25 @@
         <div class="modes">
           <button class="mode-card" id="mClassic">
             <span class="mode-ico">🏆</span><b>Quiz Interaktif</b>
-            <small>3 sesi kejar-kejaran poin (×1 → ×1.5 → ×2), papan peringkat tiap soal.</small>
+            <small>4 sesi bertopik (Product Knowledge, UTBK, CPNS, SEO), juara 1-2-3 tiap sesi + juara umum.</small>
           </button>
           <button class="mode-card hot" id="mMap">
             <span class="mode-tag">BARU</span>
             <span class="mode-ico">🗺️</span><b>Balapan Peta</b>
             <small>${NQ} soal · jalan di peta sampai 🏁 · senjata ❄️ 💣 🚀 🛡️ 💡 · soal HOTS + clue.</small>
           </button>
+          ${Host.seoSetup ? `<button class="mode-card seo" id="mSeo">
+            <span class="mode-tag">TIM SEO</span>
+            <span class="mode-ico">🔎</span><b>SEO Squad</b>
+            <small>Quiz bergambar khusus tim SEO: bikin artikel, tools SEO, teknis & strategi. 3 ronde, juara tiap ronde.</small>
+          </button>` : ""}
         </div>
         <button class="btn ghost" id="back">← Kembali ke beranda</button>
       </div>`);
     document.getElementById("mClassic").onclick = () => { Sfx.tick(); this.classicSetup(); };
     document.getElementById("mMap").onclick = () => { Sfx.tick(); this.mSetup(); };
+    const seoBtn = document.getElementById("mSeo");
+    if (seoBtn) seoBtn.onclick = () => { Sfx.tick(); this.seoSetup(); };
     document.getElementById("back").onclick = () => { history.replaceState(null, "", location.pathname); location.href = location.pathname; };
   };
 

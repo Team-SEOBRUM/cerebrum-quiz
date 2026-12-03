@@ -47,13 +47,16 @@
   const CHEERS_BAD = ["Yahh, hampir! 😅", "Gapapa, next! 💪", "Oops! 🙈", "Semangat lagi! ✊"];
   // 4 sesi bertopik. Tiap sesi punya juara 1-2-3 sendiri (dari poin sesi itu).
   // Pengali poin hanya memengaruhi klasemen umum, jadi yang tertinggal masih bisa menyalip.
-  const SESS = [
+  const CLASSIC_SESS = [
     { cat: "pk", name: "Product Knowledge", emoji: "🧠", mult: 1, desc: "Seberapa kenal kamu dengan Cerebrum & ekosistemnya?" },
     { cat: "utbk", name: "UTBK", emoji: "🎓", mult: 1.25, desc: "Seputar UTBK SNBT 2026: subtes, tipe soal & aturan." },
     { cat: "cpns", name: "CPNS", emoji: "🏛️", mult: 1.5, desc: "SKD, SKB & seleksi CASN bersama JadiASN." },
     { cat: "seo", name: "SEO", emoji: "🔎", mult: 2, desc: "Pengetahuan SEO ala Team SEOBRUM — poin DOBEL!" },
   ];
-  const SESSIONS = SESS.length;
+  // Sesi & bank soal aktif (bisa diganti mode lain, mis. SEO Squad di seo-quiz.js)
+  let SESS = CLASSIC_SESS;
+  let BANK = () => window.QUESTIONS;
+  const setSessions = (list, bank) => { SESS = list; BANK = bank; };
   const MEDALS = ["🥇", "🥈", "🥉"];
 
   const $app = document.getElementById("app");
@@ -86,10 +89,10 @@
     });
   }
   // Deck Quiz Interaktif: per sesi ambil n soal dari kategorinya (soal bahasa Inggris selalu ikut), urut sesi 1→4
-  const catCount = (cat) => window.QUESTIONS.filter((q) => q.cat === cat).length;
+  const catCount = (cat) => BANK().filter((q) => q.cat === cat).length;
   function buildSessionDeck(n) {
     return SESS.flatMap((sx) => {
-      const pool = window.QUESTIONS.filter((q) => q.cat === sx.cat);
+      const pool = BANK().filter((q) => q.cat === sx.cat);
       const must = shuffle(pool.filter((q) => q.en)).slice(0, n);
       const rest = shuffle(pool.filter((q) => !q.en)).slice(0, Math.max(0, n - must.length));
       return shuffle(must.concat(rest)).map((q) => {
@@ -240,26 +243,26 @@
   }
 
   // Pilihan pengaturan (dipakai host & solo)
-  function settingsCard(title, btnLabel, onGo, { sessions = false } = {}) {
+  function settingsCard(title, btnLabel, onGo, { sessions = false, def = 15 } = {}) {
     const total = window.QUESTIONS.length;
     let counts, n;
     if (sessions) {
       const minCat = Math.min(...SESS.map((sx) => catCount(sx.cat)));
       counts = [5, 10, 15].filter((c) => c <= minCat);
       if (!counts.length) counts = [Math.max(1, minCat)];
-      n = counts.includes(15) ? 15 : counts[counts.length - 1];
+      n = counts.includes(def) ? def : counts[counts.length - 1];
     } else {
       counts = [10, 15, 20].filter((c) => c < total).concat([total]);
       n = counts[0];
     }
     let t = 20;
     const label = (c) => sessions ? `${c} soal` : c === total ? `Semua (${c})` : c;
-    const sumText = () => `${SESSIONS} sesi × ${n} soal = <b>${n * SESSIONS} soal</b>, tiap sesi ada juara 1-2-3.<br>${SESS.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}`).join(" · ")}`;
+    const sumText = () => `${SESS.length} sesi × ${n} soal = <b>${n * SESS.length} soal</b>, tiap sesi ada juara 1-2-3.<br>${SESS.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}`).join(" · ")}`;
     render(`
       <div class="center">
         <h1 class="logo">${title}</h1>
         <div class="card">
-          <b>${sessions ? `Soal per sesi (${SESSIONS} sesi)` : "Jumlah soal"}</b>
+          <b>${sessions ? `Soal per sesi (${SESS.length} sesi)` : "Jumlah soal"}</b>
           <div class="chips" id="cnt">${counts.map((c) => `<button class="chip${c === n ? " on" : ""}" data-v="${c}">${label(c)}</button>`).join("")}</div>
           ${sessions ? `<div class="muted" id="sum">${sumText()}</div>` : ""}
           <b>Waktu per soal</b>
@@ -288,10 +291,10 @@
     mode: "classic",
     setup() { if (this.chooseMode) this.chooseMode(); else this.classicSetup(); },
     classicSetup() {
-      this.mode = "classic";
-      settingsCard("Buat <span class=\"hl\">Room</span>", "Buat Room →", (n, t) => { this.perSess = n; this.nQ = n * SESSIONS; this.time = t; this.open(); }, { sessions: true });
+      this.mode = "classic"; setSessions(CLASSIC_SESS, () => window.QUESTIONS);
+      settingsCard("Buat <span class=\"hl\">Room</span>", "Buat Room →", (n, t) => { this.perSess = n; this.nQ = n * SESS.length; this.time = t; this.open(); }, { sessions: true });
     },
-    sess(qi = this.qi) { return Math.min(SESSIONS - 1, Math.floor(Math.max(0, qi) / this.perSess)); },
+    sess(qi = this.qi) { return Math.min(SESS.length - 1, Math.floor(Math.max(0, qi) / this.perSess)); },
 
     open(attempt = 0) {
       this.pin = String(Math.floor(100000 + Math.random() * 900000));
@@ -403,7 +406,7 @@
           <button class="btn green" id="nextBtn" disabled>Mulai →</button>
         </div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESSIONS} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       this.drawPlayers();
@@ -430,7 +433,7 @@
       Music.stop();
       this.deck = buildSessionDeck(this.perSess); this.nQ = this.deck.length; this.qi = -1; this.lastPrev = null;
       for (const p of this.players.values()) { p.score = 0; p.streak = 0; p.sess = SESS.map(() => 0); p.move = 0; }
-      this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", total: this.deck.length, sessions: SESSIONS, per: this.perSess }));
+      this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", total: this.deck.length, sessions: SESS.length, per: this.perSess, list: SESS.map((x) => ({ name: x.name, emoji: x.emoji })) }));
       this.sessionIntro(0);
     },
 
@@ -441,7 +444,7 @@
       const { sorted, rank } = this.rankOf();
       const lead = sorted[0];
       this.onlinePlayers().forEach((p) => this.send(p, {
-        t: "session", s, n: SESSIONS, name: info.name, emoji: info.emoji, mult: info.mult, per: this.perSess,
+        t: "session", s, n: SESS.length, name: info.name, emoji: info.emoji, mult: info.mult, per: this.perSess,
         rank: s > 0 ? rank(p) : null, gapLead: s > 0 && lead ? lead.score - p.score : 0,
       }));
       const top = s > 0 ? sorted.slice(0, 3) : [];
@@ -476,7 +479,7 @@
       return {
         t: "question", qi: this.qi, total: this.deck.length, q: q.q, a: q.a, time: this.time,
         left: Math.max(1, Math.round(this.time - (Date.now() - this.qStart) / 1000)),
-        s, qs: this.qi % this.perSess, per: this.perSess, mult: SESS[s].mult,
+        s, qs: this.qi % this.perSess, per: this.perSess, mult: SESS[s].mult, img: q.img || null,
       };
     },
     next() {
@@ -488,7 +491,7 @@
         <div class="q-head">${esc(q.q)}</div>
         <div class="q-mid">
           <div class="timer" id="timer">${this.time}</div>
-          <div class="q-brain" aria-hidden="true"></div>
+          ${q.img && window.seoImg ? `<div class="q-img">${window.seoImg(q.img)}</div>` : `<div class="q-brain" aria-hidden="true"></div>`}
           <div class="ans-count"><b id="ansNum">0</b>Jawaban</div>
         </div>
         <div class="answered" id="answered"></div>
@@ -668,7 +671,7 @@
     // Akhir tiap sesi: podium juara 1-2-3 sesi itu + klasemen umum
     sessionEnd(s) {
       this.phase = "sessionEnd";
-      const last = s + 1 >= SESSIONS;
+      const last = s + 1 >= SESS.length;
       const info = SESS[s];
       const { sorted, rank } = this.rankOf();
       const top = this.sessionTop(s);
@@ -677,7 +680,7 @@
         const idx = sorted.indexOf(p); const ahead = idx > 0 ? sorted[idx - 1] : null;
         const podium = top.indexOf(p) + 1;
         this.send(p, {
-          t: "sessionEnd", s, n: SESSIONS, topic: info.name, emoji: info.emoji, rank: rank(p), total: sorted.length, sessPts: p.sess[s],
+          t: "sessionEnd", s, n: SESS.length, topic: info.name, emoji: info.emoji, rank: rank(p), total: sorted.length, sessPts: p.sess[s],
           sessRank: bySess.indexOf(p) + 1, podium, winners: top.map((x) => x.name),
           score: p.score, ahead: ahead ? { name: ahead.name, gap: ahead.score - p.score } : null,
           next: last ? null : { name: SESS[s + 1].name, emoji: SESS[s + 1].emoji, mult: SESS[s + 1].mult },
@@ -706,7 +709,7 @@
       }).join("");
       render(`
         <div class="center" style="justify-content:flex-start;padding-top:28px">
-          <div class="title-pill">Juara Umum Cerebrum Quiz</div>
+          <div class="title-pill">${this.mode === "seo" ? "Juara Umum SEO Squad 🔎" : "Juara Umum Cerebrum Quiz"}</div>
           ${this.podiumHtml(sorted, (p) => p.score)}
           <div class="champs">${champs}</div>
           <div class="row">
@@ -719,7 +722,7 @@
       setTimeout(() => { Sfx.fanfare(); confetti(4500); }, 1900);
       document.getElementById("allBtn").onclick = () => {
         const box = document.getElementById("allLb"); box.hidden = !box.hidden;
-        box.innerHTML = this.standingsTable(sorted, SESSIONS - 1);
+        box.innerHTML = this.standingsTable(sorted, SESS.length - 1);
       };
       document.getElementById("againBtn").onclick = () => {
         for (const p of this.players.values()) this.send(p, { t: "lobby" });
@@ -894,7 +897,7 @@
           break;
         case "getready":
           this.total = msg.total; this.score = 0;
-          this.waiting("Siap-siap!", `${msg.sessions || SESSIONS} sesi × ${msg.per || "?"} soal, tiap sesi ada juara 1-2-3 🏆<br>${SESS.map((x, i) => `${i + 1}. ${x.emoji} ${x.name}`).join(" · ")}`, "🚀");
+          this.waiting("Siap-siap!", `${msg.sessions || SESS.length} sesi × ${msg.per || "?"} soal, tiap sesi ada juara 1-2-3 🏆<br>${(msg.list || SESS).map((x, i) => `${i + 1}. ${x.emoji} ${x.name}`).join(" · ")}`, "🚀");
           Sfx.go(); break;
         case "session": {
           const info = msg.rank
@@ -922,6 +925,7 @@
       render(`
         <div class="p-top"><span>${m.s != null ? `Sesi ${m.s + 1} · ${m.qs + 1}/${m.per} <span class="mult-tag">×${m.mult}</span>` : `${m.qi + 1} / ${m.total}`}</span><span id="pt">⏱ ${m.left}</span></div>
         <div class="p-q">${esc(m.q)}</div>
+        ${m.img && window.seoImg ? `<div class="p-img">${window.seoImg(m.img)}</div>` : ""}
         ${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers" })}
         <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
       let sent = false;
@@ -1079,7 +1083,7 @@
   };
 
   // Dipakai mode Balapan Peta (map.js)
-  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS };
+  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions };
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

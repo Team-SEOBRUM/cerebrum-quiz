@@ -593,3 +593,13 @@ body.space .clue-box { border-left-color: #a78bfa; }
 .champ b { font-family: var(--head); font-stretch: 112%; font-size: 14px; text-transform: uppercase; color: var(--accent); }
 .champ span { font-weight: 700; font-size: 15px; }
 .champ .avt { font-size: 15px; }
+
+/* ===== SEO Squad: gambar per soal ===== */
+.modes { max-width: 1000px; }
+.mode-card.seo { border-color: #6b6bff; }
+.mode-card.seo .mode-tag { background: #6b6bff; color: #fff; }
+.q-img { flex: 1; display: flex; justify-content: center; max-width: 560px; }
+.q-img svg { width: 100%; max-height: 34vh; height: auto; display: block; filter: drop-shadow(0 8px 24px rgba(0,0,0,.45)); }
+.p-img { padding: 0 12px 4px; }
+.p-img svg { width: 100%; height: auto; max-height: 30vh; display: block; }
+@media (max-width: 720px) { .q-mid { flex-wrap: wrap; } .q-img { order: 3; flex-basis: 100%; } }
