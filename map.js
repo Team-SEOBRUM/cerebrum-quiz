@@ -132,7 +132,7 @@
 
   Host.mStart = function () {
     spaceOn(true);
-    Music.stop();
+    Music.start("quiz");
     this.deck = buildMapDeck(); this.nQ = this.deck.length; this.qi = -1; this.feed = []; this.winner = null;
     for (const p of this.players.values()) { p.pos = null; p.score = 0; ensure(p); }
     this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", mode: "map", total: this.deck.length, goal: GOAL }));
@@ -437,6 +437,7 @@
         <div id="allLb" hidden style="width:100%;display:flex;justify-content:center"></div>
       </div>`);
     setTimeout(() => { Sfx.fanfare(); confetti(4500); }, 1900);
+    setTimeout(() => { if (this.phase === "end") Music.start("end"); }, 3800);
     document.getElementById("allBtn").onclick = () => {
       const box = document.getElementById("allLb"); box.hidden = !box.hidden;
       box.innerHTML = `<div class="st-wrap"><table class="st"><thead><tr><th>#</th><th class="nm">Pemain</th><th>Petak</th><th>Benar</th><th>Poin</th></tr></thead><tbody>${ps.map((p, i) => `

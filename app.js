@@ -50,6 +50,7 @@
   const keep = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
   };
   const CHEERS_OK = ["Mantap! 🔥", "Keren banget! 😎", "Jenius! 🧠", "Gaspol! 🚀", "Sempurna! ✨"];
   const CHEERS_BAD = ["Yahh, hampir! 😅", "Gapapa, next! 💪", "Oops! 🙈", "Semangat lagi! ✊"];
@@ -70,7 +71,7 @@
   const MEDALS = ["🥇", "🥈", "🥉"];
 
   const $app = document.getElementById("app");
-  const render = (html) => { $app.innerHTML = html; window.scrollTo(0, 0); };
+  const render = (html) => { $app.innerHTML = html; window.scrollTo(0, 0); document.body.classList.toggle("on-lobby", !!document.getElementById("pinBig")); };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -168,7 +169,14 @@
         arp: [440, 0, 523, 0, 659, 0, 523, 0, 392, 0, 494, 0, 587, 0, 494, 0],
         hat: true,
       },
+      end: {
+        ms: 200, vol: .034,
+        // lagu kemenangan ceria (C – F – G – C)
+        bass: [131, 0, 131, 0, 175, 0, 175, 0, 196, 0, 196, 0, 131, 0, 196, 0],
+        arp: [523, 659, 784, 659, 698, 880, 1047, 880, 784, 988, 1175, 988, 1047, 784, 659, 523],
+      },
     },
+    gain: 1,
     start(kind = "lobby") {
       this.kind = kind;
       if (this.id && this.playing === kind) return;
@@ -179,9 +187,10 @@
       this.id = setInterval(() => {
         if (muted) return;
         const i = this.step++ % sg.arp.length;
-        if (sg.bass[i]) tone(sg.bass[i], sg.ms / 1000 * 1.6, "triangle", 0, sg.vol * 1.6);
-        if (sg.arp[i]) tone(sg.arp[i], sg.ms / 1000 * .8, "triangle", 0, sg.vol);
-        if (sg.hat && i % 2 === 1) tone(6200, .025, "square", 0, sg.vol * .35);
+        const v = sg.vol * this.gain;
+        if (sg.bass[i]) tone(sg.bass[i], sg.ms / 1000 * 1.6, "triangle", 0, v * 1.6);
+        if (sg.arp[i]) tone(sg.arp[i], sg.ms / 1000 * .8, "triangle", 0, v);
+        if (sg.hat && i % 2 === 1) tone(6200, .025, "square", 0, v * .35);
       }, sg.ms);
     },
     halt() { clearInterval(this.id); this.id = null; this.playing = null; },
@@ -364,7 +373,7 @@
       render(`<div class="center"><div class="spinner"></div><p>Membuat room…</p></div>`);
       const peer = new RoomPeer(PREFIX + this.pin);
       this.peer = peer;
-      peer.on("open", () => { this.lobby(); this.keepAwake(); });
+      peer.on("open", () => { this.pinBadge(); this.lobby(); this.keepAwake(); });
       peer.on("connection", (conn) => this.onConn(conn));
       peer.on("disconnected", () => { try { peer.reconnect(); } catch {} });
       peer.on("error", (err) => {
@@ -383,6 +392,13 @@
       });
     },
 
+    // PIN room selalu terlihat di layar host (pojok kiri atas) selama permainan, agar peserta telat tetap bisa masuk
+    pinBadge() {
+      let el = document.getElementById("pinBadge");
+      if (!el) { el = document.createElement("div"); el.id = "pinBadge"; document.body.appendChild(el); }
+      el.innerHTML = `<small>PIN ROOM</small><b>${this.pin.slice(0, 3)} ${this.pin.slice(3)}</b><span>${esc(location.host || "cerebrum-quiz")}</span>`;
+      document.body.classList.add("hosting");
+    },
     async keepAwake() { try { await navigator.wakeLock?.request("screen"); } catch {} },
 
     joinUrl() { return `${location.origin}${location.pathname}?pin=${this.pin}`; },
@@ -413,15 +429,20 @@
         const key = name.toLowerCase();
         if (!name) { conn.send({ t: "joined", ok: false, err: "Nama tidak boleh kosong" }); return; }
         const existing = this.players.get(key);
-        if (existing && existing.online && existing.conn !== conn && existing.tok !== msg.tok) {
-          conn.send({ t: "joined", ok: false, err: "Nama sudah dipakai, coba nama lain 😉" }); return;
+        // Nama yang sama boleh "login kembali" kalau: token perangkatnya sama, pemain lama sudah offline,
+        // atau koneksi lamanya sudah tidak memberi kabar >10 detik (HP mati, tab tertutup, ganti HP).
+        const quiet = existing && existing.conn && existing.conn.lastSeen && Date.now() - existing.conn.lastSeen > 10000;
+        if (existing && existing.online && existing.conn !== conn && existing.tok !== msg.tok && !quiet) {
+          conn.send({ t: "joined", ok: false, err: "Nama ini sedang dipakai pemain yang masih aktif. Kalau itu kamu, tunggu ±10 detik lalu masuk lagi dengan nama yang sama." }); return;
         }
+        const rejoin = !!existing && this.phase !== "lobby";
         if (existing && existing.conn && existing.conn !== conn) { const old = existing.conn; existing.conn = null; try { old.close(); } catch {} }
         const av = cleanAv(msg.av);
         const p = existing || { key, name, av, score: 0, streak: 0, sess: SESS.map(() => 0), move: 0 };
         p.conn = conn; p.online = true; p.av = av; p.tok = msg.tok;
         this.players.set(key, p); this._newKey = key;
-        conn.send({ t: "joined", ok: true, name: p.name, av: p.av, score: p.score, started: this.phase !== "lobby" });
+        conn.send({ t: "joined", ok: true, name: p.name, av: p.av, score: p.score, started: this.phase !== "lobby", rejoin });
+        if (rejoin) toast(`🔄 ${p.name} kembali bergabung`);
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
         else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         return;
@@ -843,6 +864,7 @@
           <div id="allLb" hidden style="width:100%;display:flex;justify-content:center"></div>
         </div>`);
       setTimeout(() => { Sfx.fanfare(); confetti(4500); }, 700);
+      setTimeout(() => { if (this.phase === "end") Music.start("end"); }, 2600);
       document.getElementById("allBtn").onclick = () => {
         const box = document.getElementById("allLb"); box.hidden = !box.hidden;
         box.innerHTML = this.standingsTable(sorted, SESS.length - 1);
@@ -913,6 +935,7 @@
           <div id="allLb" hidden style="width:100%;display:flex;justify-content:center"></div>
         </div>`);
       setTimeout(() => { Sfx.fanfare(); confetti(4500); }, 1900);
+      setTimeout(() => { if (this.phase === "end") Music.start("end"); }, 3800);
       document.getElementById("allBtn").onclick = () => {
         const box = document.getElementById("allLb"); box.hidden = !box.hidden;
         box.innerHTML = this.standingsTable(sorted, SESS.length - 1);
@@ -964,7 +987,7 @@
         conn.on("data", (msg) => {
           if (msg && msg.t === "room") {
             done = true; clearTimeout(timer); this._netRetry = false;
-            const saved = store.get("cq-name-" + pin);
+            const saved = keep.get("cq-name-" + pin);
             if (auto && saved) { const s = JSON.parse(saved); this.join(s.name, s.av); }
             else this.nickname();
             return;
@@ -979,7 +1002,7 @@
     lost() {
       if (this._kicked || this._ended) return;
       this.stopTimer && this.stopTimer();
-      const saved = store.get("cq-name-" + this.pin);
+      const saved = keep.get("cq-name-" + this.pin);
       render(`
         <div class="center">
           <div class="big-emoji">📡</div>
@@ -1070,7 +1093,7 @@
         if (edit) {
           this.av = av;
           try { this.conn.send({ t: "avatar", av }); } catch {}
-          store.set("cq-name-" + this.pin, JSON.stringify({ name: this.name, av: this.av }));
+          keep.set("cq-name-" + this.pin, JSON.stringify({ name: this.name, av: this.av }));
           toast("Karakter diperbarui ✓");
           this.backToWaiting();
           return;
@@ -1083,8 +1106,8 @@
     },
     join(name, av) {
       this.name = name; this.av = cleanAv(av);
-      let tok = store.get("cq-tok");
-      if (!tok) { tok = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("cq-tok", tok); }
+      let tok = keep.get("cq-tok");
+      if (!tok) { tok = Math.random().toString(36).slice(2) + Date.now().toString(36); keep.set("cq-tok", tok); }
       try { this.conn.send({ t: "join", name, av: this.av, tok }); } catch { this.lost(); }
     },
     // edit=true: tampilkan tombol "Ubah karakter" (di layar tunggu antar-soal / lobby)
@@ -1107,14 +1130,17 @@
 
     onMsg(msg) {
       if (!msg || typeof msg !== "object") return;
+      const song = { joined: "lobby", lobby: "lobby", getready: "quiz", session: "quiz", question: "quiz", clue: "quiz", end: "end" }[msg.t];
+      if (song && !(msg.t === "joined" && !msg.ok)) { Music.gain = .55; Music.start(song); }
       if (this.mOnMsg && this.mOnMsg(msg)) return;
       switch (msg.t) {
         case "joined":
           if (!msg.ok) { toast(msg.err || "Gagal masuk"); this.nickname(); return; }
           this.name = msg.name; this.av = cleanAv(msg.av); this.score = msg.score || 0;
-          store.set("cq-name-" + this.pin, JSON.stringify({ name: this.name, av: this.av }));
+          keep.set("cq-name-" + this.pin, JSON.stringify({ name: this.name, av: this.av }));
           Sfx.join();
-          this.waiting("Kamu sudah masuk! 🎉", msg.started ? "Game sedang berjalan, tunggu soal berikutnya…" : "Lihat karaktermu di layar host 👀<br>Tunggu host memulai game.", avHtml(this.av, "xl"), true);
+          if (msg.rejoin) toast(`Selamat datang kembali, ${this.name}! Skormu tersimpan: ${this.score} 🎉`, 4000);
+          this.waiting(msg.rejoin ? "Kamu kembali! 🔄" : "Kamu sudah masuk! 🎉", msg.started ? `Game sedang berjalan${msg.rejoin ? ` · skormu ${this.score}` : ""}, tunggu soal berikutnya…` : "Lihat karaktermu di layar host 👀<br>Tunggu host memulai game.", avHtml(this.av, "xl"), true);
           break;
         case "getready":
           this.total = msg.total; this.score = 0;
@@ -1141,7 +1167,7 @@
         case "lobby": this._ended = false; this.score = 0; this.waiting("Main lagi! 🔁", "Tunggu host memulai game baru.", avHtml(this.av, "xl"), true); break;
         case "avatarOk": this.av = cleanAv(msg.av); break;
         case "kicked":
-          this._kicked = true; store.del("cq-name-" + this.pin);
+          this._kicked = true; keep.del("cq-name-" + this.pin);
           render(`<div class="center"><div class="big-emoji">👋</div><h2>Kamu dikeluarkan dari room</h2><button class="btn white" onclick="location.href=location.pathname">Ke beranda</button></div>`);
           break;
       }
@@ -1313,7 +1339,7 @@
   const Solo = {
     setup() { settingsCard("Main <span class=\"hl\">Solo</span>", "Mulai →", (n, t) => this.start(n, t)); },
     start(n, t) {
-      this.deck = buildDeck(n); this.time = t; this.qi = -1; this.score = 0; this.streak = 0; this.right = 0;
+      Music.gain = 1; Music.start("quiz"); this.deck = buildDeck(n); this.time = t; this.qi = -1; this.score = 0; this.streak = 0; this.right = 0;
       this.next();
     },
     next() {
@@ -1379,6 +1405,7 @@
           </div>
         </div>`);
       if (pct >= .7) { Sfx.fanfare(); confetti(); }
+      setTimeout(() => Music.start("end"), 1500);
       document.getElementById("again").onclick = () => this.start(this.deck.length, this.time);
       document.getElementById("hm").onclick = () => home();
     },
@@ -1394,7 +1421,7 @@
   if (typeof RoomPeer === "undefined" || typeof mqtt === "undefined") toast("Gagal memuat modul koneksi. Mode Solo tetap bisa dimainkan.", 5000);
   if (params.has("host")) Host.setup();
   else if (pinParam.length === 6) {
-    const saved = store.get("cq-name-" + pinParam);
+    const saved = keep.get("cq-name-" + pinParam);
     if (saved) Player.connect(pinParam, true); else home(pinParam);
   } else home();
   };

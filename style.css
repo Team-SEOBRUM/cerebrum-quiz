@@ -707,3 +707,16 @@ body.space .explain { background: rgba(14, 16, 52, .88); border-color: rgba(120,
 .wblock { background: linear-gradient(180deg, #3a2410, var(--bg)); }
 .wfeed-wrap { width: 100%; max-width: 780px; padding: 0 16px; display: flex; flex-direction: column; gap: 6px; }
 .modes { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+
+/* ===== PIN room selalu terlihat di layar host ===== */
+#pinBadge { display: none; }
+body.hosting:not(.on-lobby) #pinBadge {
+  display: flex; flex-direction: column; position: fixed; left: 12px; top: 12px; z-index: 25; padding: 6px 12px 7px;
+  background: var(--accent); color: var(--ink); line-height: 1.05; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+}
+#pinBadge small { font-size: 10px; font-weight: 900; letter-spacing: 1.5px; }
+#pinBadge b { font-family: var(--head); font-stretch: 125%; font-weight: 900; font-size: 26px; letter-spacing: 1px; }
+#pinBadge span { font-size: 10px; font-weight: 700; opacity: .75; }
+body.hosting:not(.on-lobby) .q-head { padding-left: 170px; }
+@media (max-width: 720px) { body.hosting:not(.on-lobby) #pinBadge b { font-size: 18px; } body.hosting:not(.on-lobby) .q-head { padding-left: 120px; } }

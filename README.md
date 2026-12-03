@@ -36,7 +36,11 @@ Saat klik **Jadi Host**, pilih salah satu:
 - 💡 **Penjelasan jawaban**: setelah waktu habis, layar host & HP menampilkan jawaban benar + penjelasan singkat (field `e` di bank soal).
 - 🧑‍🎨 **Karakter kustom & interaktif** (`chars.js`): kepala (bentuk, kulit, wajah, rambut/topi), badan (baju, warna, pegangan), karakter unik, latar.
   Karakter berkedip, melambai saat diketuk, lompat saat benar, dan lesu saat salah.
-- 🎵 **Musik latar** di lobby & selama quiz (host), plus bunyi "tut-tut" di 5 detik terakhir dan "tuuut" saat waktu habis. Bisa dimatikan dengan tombol 🔊.
+- 🎵 **Musik latar** di setiap mode (lobby, selama quiz, lagu kemenangan di akhir; host & HP dengan volume lebih kecil, juga mode Solo), plus bunyi "tut-tut" di 5 detik terakhir dan "tuuut" saat waktu habis. Bisa dimatikan dengan tombol 🔊.
+
+- 📌 **PIN room selalu terlihat** di pojok kiri atas layar host selama permainan (bukan hanya di lobby), agar peserta telat tetap bisa masuk.
+- 🔄 **Login kembali**: peserta yang terputus/menutup browser cukup masukkan PIN + **nama yang sama** → skor, skill & posisi tetap tersimpan.
+  Nama yang sedang dipakai pemain aktif tidak bisa diambil orang lain.
 
 ## Teknologi
 - HTML + CSS + JavaScript murni (tanpa build).
