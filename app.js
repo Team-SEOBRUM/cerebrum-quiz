@@ -1221,7 +1221,8 @@
           if (q) q.insertAdjacentHTML("beforebegin", row); else if (top) top.insertAdjacentHTML("afterend", row);
         }
       }
-      const fab = document.getElementById("lbFab"); if (fab) fab.classList.toggle("has", !!(this.lbRows && this.lbRows.length));
+      const fab = document.getElementById("lbFab");
+      if (fab) { fab.classList.toggle("has", !!(this.lbRows && this.lbRows.length)); if (msg.t === "question" || msg.t === "clue") fab.classList.add("qhide"); else if (["result", "mresult", "board", "mboard", "sessionEnd", "end", "lobby", "ack"].includes(msg.t)) fab.classList.remove("qhide"); }
     },
     // Tombol 🏆 melayang: peserta bisa membuka papan peringkat kapan saja
     lbFab() {

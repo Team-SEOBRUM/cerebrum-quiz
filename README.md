@@ -16,22 +16,38 @@ Ada juga **🎯 Main Solo** untuk latihan sendiri tanpa PIN.
 Saat klik **Jadi Host**, pilih salah satu:
 - **🏆 Quiz Interaktif** — 4 sesi bertopik × 15 soal (bisa 5/10/15), tiap sesi soal baru & juara 1-2-3 sendiri, lalu juara umum:
   1. 🧠 Product Knowledge · 2. 🎓 UTBK · 3. 🏛️ CPNS · 4. 🔎 SEO. Soal diatur lewat field `cat` di `questions.js` (pk/utbk/cpns/seo).
-- **🗺️ Balapan Peta** — 30 soal (22 reguler + 8 HOTS). Pemain berjalan di peta 40 petak; pertama sampai 🏁 menang.
-  - Benar +1 petak · soal HOTS +1 · penjawab benar tercepat +1.
-  - Soal HOTS selalu didahului layar **clue**. Bank soal HOTS ada di `questions-hots.js`.
-  - Senjata/skill didapat dari **3x benar beruntun** dan tiap **benar soal HOTS**; tas maks **3**:
-    ❄️ Freeze (lawan tidak bisa jawab soal berikutnya) · 💣 Bom (lawan mundur 2) · 🚀 Roket (maju 3) ·
-    🛡️ Perisai (tahan 1 serangan) · 💡 Bocoran (hapus 2 jawaban salah).
+- **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 40 petak; pertama sampai 🏁 menang.
+  Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,
+  cara dapat skill & petak spesial sendiri (`mapart.js`). Sebelum mulai, layar host & HP menjelaskan setiap skill + contohnya.
+  | Peta | Cara dapat skill | Skill | Petak spesial |
+  |---|---|---|---|
+  | 🏙️ Kota Balap | 3 penjawab benar tercepat tiap soal | 🚦 Lampu Merah · 🚧 Palang Jalan · 🚓 Tilang (curi skill) · 🏎️ Nitro · 🚕 Salip! · 🛞 Ban Cadangan · 🧭 GPS | ➡️ +1 · ↩️ −1 · 🛑 STOP |
+  | 🏴‍☠️ Pulau Harta Karun | berhenti di petak 💰 / benar HOTS | 💥 Meriam · 🐙 Kraken · 🦜 Beo Pencuri · 🌀 Pusaran Laut · ⛵ Angin Buritan · ⚓ Jangkar · 🔭 Teropong | 💰 harta · 🌀 −2 |
+  | 🌋 Kepulauan Ajaib | lewati bendera 🚩 pulau / 2x beruntun | 🌋 Letusan (semua lawan −1) · 🌨️ Badai Salju · 🌊 Ombak · 🪨 Longsor · 🌸 Sakura · 🌈 Pelangi · 🐢 Cangkang · 🔮 Bola Ramal | 🚩 · 🔥 −1 · 🌈 +2 |
+  | 🚀 Galaksi Zathura | 3x beruntun / benar HOTS | ❄️ Freeze · 💣 Bom · 🕳️ Lubang Hitam · 🌀 Tukar Posisi · 🚀 Roket · ⭐ Bintang Jatuh · 🛡️ Perisai · 💡 Bocoran | 🌌 +2 · ☄️ −1 |
+  Soal HOTS bawaan didahului layar **clue** (`questions-hots.js`). Skill lawan terlihat di peta & daftar posisi.
 
 - **✍️ Duel Penulis** — quiz penulisan artikel (34 soal di `writer.js`, pilih 10/15/20 soal) dengan skill.
   Skill didapat dari 3x benar beruntun atau benar ⭐ Soal Bintang (tiap soal ke-5); tas maks 3:
-  ✌️ Poin Ganda · ✂️ Hapus 2 · 🧱 Writer's Block (lawan tak bisa jawab soal berikutnya) · 🧲 Magnet Poin (curi 300) · 🛡️ Perisai.
+  ✌️ Poin Ganda · ✂️ Hapus 2 · 🧱 Writer's Block · 🧲 Magnet Poin (curi 100 + 50 × nomor soal) · 🛡️ Perisai ·
+  🔥 Penjaga Streak · 💎 Bonus Kilat (+500) · 🖋️ Tinta Tumpah (tutup jawaban lawan) · 🏹 Panah Robin (curi dari #1) · 🔀 Tukar Skor.
 - **🔎 SEO Squad** — quiz bergambar khusus Team SEO. 1 game = **45 soal** (3 sesi × 15):
   ✍️ Bikin Artikel · 🧰 Tools SEO · ⚙️ Teknis & Strategi. **Juara 1 tiap sesi dapat 🥭 Mango Sago**;
   pemenang lalu jadi penonton (tidak ikut menjawab) di sesi berikutnya, jadi 1 game selalu punya 3 pemenang berbeda. Poin dihitung per sesi.
   Setiap soal punya ilustrasi SVG; soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
 
+## Soal per aplikasi
+Setelah memilih **Quiz Interaktif** atau **Balapan Peta**, host memilih sumber soal: **soal bawaan** atau salah satu aplikasi
+(Cerebrum, JadiASN, JadiPPPK, JadiBUMN, JadiSekdin, JadiOJK, JadiPCPM, JadiPrajurit, JagoTPA, TOEFL Academy, JagoUKP, JadiPPG, Psikotes Kerja),
+lalu jenis soalnya (mis. UTBK-SNBT, TKA, SKD, 📦 Product Knowledge). Di Quiz Interaktif, tiap jenis soal menjadi 1 sesi.
+Bank soal `questions-apps.js` (+ logo `assets/apps/`) dibangun otomatis dari ekspor Product Knowledge: soal pilihan ganda tanpa gambar
+diambil dari bank soal tiap aplikasi, dan soal 📦 Product Knowledge dibuat dari data produk (penyelenggara, tahapan, jumlah soal, waktu).
+
 ## Fitur di semua mode
+- 🔢 **Nomor soal** ("SOAL n / total") di layar host & HP, latar berbeda tiap soal, dan stiker meme lucu (orisinal) di setiap soal.
+- 🔀 **Urutan pilihan A/B/C/D diacak berbeda untuk setiap peserta**; panjang pilihan diseimbangkan agar "jawaban terpanjang pasti benar" tidak berlaku.
+- 🏆 **Papan peringkat di HP**: tombol Peringkat melayang (tersembunyi saat menjawab) + peringkat setelah tiap soal.
+- 💥 **Animasi & suara skill**: pemakai, target, dan layar host melihat animasi saat skill dipakai.
 - ⏳ **Waktu baca 5 detik**: soal tampil dulu dengan jawaban terkunci, baru timer menjawab berjalan (bonus kecepatan dihitung sejak jawaban dibuka).
 - 💡 **Penjelasan jawaban**: setelah waktu habis, layar host & HP menampilkan jawaban benar + penjelasan singkat (field `e` di bank soal).
 - 🧑‍🎨 **Karakter kustom & interaktif** (`chars.js`): kepala (bentuk, kulit, wajah, rambut/topi), badan (baju, warna, pegangan), karakter unik, latar.
