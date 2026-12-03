@@ -23,10 +23,17 @@ Saat klik **Jadi Host**, pilih salah satu:
     ❄️ Freeze (lawan tidak bisa jawab soal berikutnya) · 💣 Bom (lawan mundur 2) · 🚀 Roket (maju 3) ·
     🛡️ Perisai (tahan 1 serangan) · 💡 Bocoran (hapus 2 jawaban salah).
 
-- **🔎 SEO Squad** — quiz bergambar khusus Team SEO. 1 game = **15 soal** (3 sesi × 5):
+- **🔎 SEO Squad** — quiz bergambar khusus Team SEO. 1 game = **45 soal** (3 sesi × 15):
   ✍️ Bikin Artikel · 🧰 Tools SEO · ⚙️ Teknis & Strategi. **Juara 1 tiap sesi dapat 🥭 Mango Sago**;
-  pemenang sesi sebelumnya tidak bisa menang lagi, jadi di akhir ada 3 pemenang berbeda. Poin dihitung per sesi.
+  pemenang lalu jadi penonton (tidak ikut menjawab) di sesi berikutnya, jadi 1 game selalu punya 3 pemenang berbeda. Poin dihitung per sesi.
   Setiap soal punya ilustrasi SVG; soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
+
+## Fitur di semua mode
+- ⏳ **Waktu baca 5 detik**: soal tampil dulu dengan jawaban terkunci, baru timer menjawab berjalan (bonus kecepatan dihitung sejak jawaban dibuka).
+- 💡 **Penjelasan jawaban**: setelah waktu habis, layar host & HP menampilkan jawaban benar + penjelasan singkat (field `e` di bank soal).
+- 🧑‍🎨 **Karakter kustom & interaktif** (`chars.js`): kepala (bentuk, kulit, wajah, rambut/topi), badan (baju, warna, pegangan), karakter unik, latar.
+  Karakter berkedip, melambai saat diketuk, lompat saat benar, dan lesu saat salah.
+- 🎵 **Musik latar** di lobby & selama quiz (host), plus bunyi "tut-tut" di 5 detik terakhir dan "tuuut" saat waktu habis. Bisa dimatikan dengan tombol 🔊.
 
 ## Teknologi
 - HTML + CSS + JavaScript murni (tanpa build).

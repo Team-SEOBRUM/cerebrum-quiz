@@ -9,7 +9,7 @@
   "use strict";
   const C = window.CQ;
   if (!C) return;
-  const { Host, Player, render, esc, avHtml, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, calcPoints, MEDALS } = C;
+  const { Host, Player, render, esc, avHtml, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, calcPoints, MEDALS, READ_SECS, readThenCountdown, explainOf, explainHtml } = C;
 
   const GOAL = 40;      // petak tujuan (30 soal: pemain dominan butuh ±20 soal)
   const NQ = 30;        // jumlah soal
@@ -148,7 +148,7 @@
       btn.disabled = true; this.phase = "countdown";
       const cd = document.getElementById("cd"); let n = 3;
       cd.style.fontSize = "140px"; cd.textContent = n; Sfx.tickLow();
-      const id = setInterval(() => { n--; if (n > 0) { cd.textContent = n; Sfx.tickLow(); } else { clearInterval(id); this.mNext(); } }, 1000);
+      const id = setInterval(() => { n--; if (n > 0) { cd.textContent = n; Sfx.tickLow(); } else { clearInterval(id); Music.start("quiz"); this.mNext(); } }, 1000);
     };
   };
 
@@ -185,14 +185,15 @@
     const q = this.deck[this.qi];
     return {
       t: "question", map: true, qi: this.qi, total: this.deck.length, q: q.q, a: q.a, time: this.qTime,
-      left: Math.max(1, Math.round(this.qTime - (Date.now() - this.qStart) / 1000)),
+      left: Math.max(1, Math.round(this.qTime - Math.max(0, (Date.now() - this.qStart) / 1000))),
+      read: Math.max(0, Math.ceil((this.qStart - Date.now()) / 1000)),
       hots: !!q.hots, frozen: !!p.frozen, hide: p.hide || [], pos: p.pos, goal: GOAL, inv: p.inv,
     };
   };
 
   Host.mAsk = function () {
     const q = this.deck[this.qi];
-    this.phase = "question"; this.answers = new Map(); this.qStart = Date.now();
+    this.phase = "question"; this.answers = new Map(); this.qStart = Date.now() + READ_SECS * 1000;
     this.qTime = q.hots ? Math.round(this.time * 1.5) : this.time;
     for (const p of this.players.values()) {
       ensure(p);
@@ -217,10 +218,14 @@
     this.drawAnswered();
     this.onlinePlayers().forEach((p) => this.send(p, this.mQuestionMsg(p)));
     Sfx.go();
-    this.stopTimer = countdown(this.qTime, (left) => {
+    const tm = document.getElementById("timer"); if (tm) { tm.textContent = `📖${READ_SECS}`; tm.classList.add("reading"); }
+    this.stopTimer = readThenCountdown(READ_SECS, this.qTime, (r) => {
+      const t = document.getElementById("timer"); if (!t) return;
+      if (r > 0) { t.textContent = `📖${r}`; t.classList.add("reading"); } else { t.classList.remove("reading"); t.textContent = this.qTime; Sfx.go(); }
+    }, (left) => {
       const t = document.getElementById("timer"); if (!t) return;
       t.textContent = left; t.classList.toggle("low", left <= 5);
-      if (left <= 5 && left > 0) Sfx.tickLow();
+      Sfx.countdownTick(left);
     }, () => this.mReveal());
   };
 
@@ -266,7 +271,7 @@
     const rows = this.mRows();
     for (const p of this.players.values()) {
       this.send(p, {
-        t: "mresult", ...p._r, right: q.a[q.c], hots: !!q.hots, pos: p.pos, goal: GOAL, streak: p.streak,
+        t: "mresult", ...p._r, right: q.a[q.c], exp: explainOf(q), hots: !!q.hots, pos: p.pos, goal: GOAL, streak: p.streak,
         rank: rows.findIndex((r) => r.k === p.key) + 1, total: rows.length, inv: p.inv, shield: p.shield, rows, score: p.score,
         qn: this.qi + 1, nq: this.deck.length,
       });
@@ -282,7 +287,7 @@
         </div>`).join("")}
       </div>
       ${fastest ? `<div class="fact">⚡ Tercepat: <b>${esc(fastest.name)}</b> (${this.answers.get(fastest.key).elapsed.toFixed(1)} detik) · +1 petak bonus</div>` : ""}
-      ${q.f ? `<div class="fact">💡 ${esc(q.f)}</div>` : ""}
+      ${explainHtml(q.a[q.c], explainOf(q), "host")}
       ${answerButtons(q)}
       <div class="host-actions"><button class="btn green" id="nextBtn">Lihat Peta 🗺️</button></div>`);
     document.querySelectorAll(".answers .ans").forEach((el, i) => {
@@ -403,13 +408,13 @@
   };
 
   Host.mFinish = function () {
-    this.phase = "end"; this.stopTimer && this.stopTimer();
+    this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop();
     const ps = [...this.players.values()].map(ensure)
       .sort((a, b) => (b === this.winner) - (a === this.winner) || b.pos - a.pos || b.score - a.score);
     ps.forEach((p, i) => this.send(p, { t: "end", mode: "map", rank: i + 1, total: ps.length, pos: p.pos, goal: GOAL, score: p.score, correct: p.correct, nq: this.deck.length }));
     const slot = (p, cls, medal) => p ? `
       <div class="pod ${cls}">
-        <div class="pod-name">${avHtml(p.av, "lg")}<br>${esc(p.name)}</div>
+        <div class="pod-name">${avHtml(p.av, cls === "p1" ? "lg happy" : "lg")}<br>${esc(p.name)}</div>
         <div class="pod-block"><span class="medal">${medal}</span><span class="pts">Petak ${p.pos}</span></div>
       </div>` : `<div class="pod ${cls}"></div>`;
     render(`
@@ -509,7 +514,8 @@
     this.mClosePicker();
     this.qi = m.qi; this.pos = m.pos; if (m.inv) this.inv = m.inv;
     this.stopTimer && this.stopTimer();
-    const top = this.mTop(`<span id="pt">⏱ ${m.left}</span>`);
+    const reading = (m.read || 0) > 0;
+    const top = this.mTop(`<span id="pt">${reading ? `📖 ${m.read}` : `⏱ ${m.left}`}</span>`);
     if (m.frozen) {
       render(`${top}
         <div class="center frozen">
@@ -520,24 +526,32 @@
         </div>
         <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
       Sfx.wrong();
-      this.stopTimer = countdown(m.left, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {});
+      this.stopTimer = readThenCountdown(m.read || 0, m.left, (r) => { const el = document.getElementById("pt"); if (el) el.textContent = r > 0 ? `📖 ${r}` : `⏱ ${m.left}`; },
+        (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {});
       return;
     }
     render(`${top}
       <div class="p-q">${m.hots ? `<span class="hots-tag">🔥 HOTS</span><br>` : ""}${esc(m.q)}</div>
       ${m.hide && m.hide.length ? `<div class="bocoran">💡 Bocoran aktif: 2 jawaban salah dihapus!</div>` : ""}
-      ${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers" })}
+      ${reading ? `<div class="readbar" id="readbar">📖 Baca soalnya dulu… jawab dalam <b id="rb">${m.read}</b></div>` : ""}
+      ${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers" + (reading ? " locked" : "") })}
       <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">Soal ${m.qi + 1}/${m.total}</span></div>`);
     (m.hide || []).forEach((i) => { const b = document.querySelector(`.p-answers .ans[data-i="${i}"]`); if (b) { b.classList.add("gone"); b.disabled = true; } });
-    let sent = false;
+    let sent = false, locked = reading;
     document.querySelectorAll(".p-answers .ans").forEach((b) => b.onclick = () => {
-      if (sent || b.disabled) return; sent = true;
+      if (sent || locked || b.disabled) return; sent = true;
       try { navigator.vibrate && navigator.vibrate(40); } catch {}
       Sfx.tick();
       this.conn.send({ t: "answer", qi: m.qi, choice: +b.dataset.i });
       b.classList.add("picked"); document.querySelectorAll(".p-answers .ans").forEach((x) => { if (x !== b) x.classList.add("dim"); });
     });
-    this.stopTimer = countdown(m.left, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {
+    this.stopTimer = readThenCountdown(m.read || 0, m.left, (r) => {
+      const el = document.getElementById("pt"), rb = document.getElementById("rb");
+      if (r > 0) { if (el) el.textContent = `📖 ${r}`; if (rb) rb.textContent = r; return; }
+      locked = false; const bar = document.getElementById("readbar"); if (bar) bar.remove();
+      const box = document.querySelector(".p-answers"); if (box) box.classList.remove("locked");
+      if (el) el.textContent = `⏱ ${m.left}`; Sfx.go();
+    }, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {
       if (!sent) this.waiting("Waktu habis! ⌛", "Tunggu hasilnya…", "⌛");
     });
   };
@@ -681,14 +695,15 @@
     render(`
       ${this.mTop(`<span>#${m.rank} dari ${m.total}</span>`)}
       <div class="result-screen ${head.cls}">
-        <div class="big-emoji">${head.emo}</div>
+        <div class="res-char">${avHtml(this.av, "xl " + (head.cls === "ok" ? "happy" : "sad"))}<span class="res-badge">${head.emo}</span></div>
         <h2 class="result-title">${head.title}</h2>
         ${head.sub ? `<div>${head.sub}</div>` : ""}
-        ${ok ? `<div class="points-pill">+${m.steps} petak</div><div class="mini-top">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : `<div style="opacity:.9">Jawaban: <b>${esc(m.right)}</b></div>`}
+        ${ok ? `<div class="points-pill">+${m.steps} petak</div><div class="mini-top">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}
         ${m.earned && m.earned.length ? `<div class="earned">🎁 Dapat ${m.earned.map((e) => `${SKILLS[e.k].icon} <b>${SKILLS[e.k].name}</b>`).join(" & ")}!</div>` : ""}
         ${m.full ? `<div class="earned full">🎒 Tas penuh (maks ${MAX_INV}) — pakai senjatamu dulu!</div>` : ""}
         ${ok && !(m.earned && m.earned.length) && m.streak > 0 ? `<div>🔥 Beruntun ${m.streak}x · ${nextBonus} benar lagi dapat senjata</div>` : ""}
       </div>
+      ${explainHtml(m.right, m.exp || "", "phone")}
       ${this.mProgress()}
       ${this.mInvHtml()}
       ${this.mMapHtml()}

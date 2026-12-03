@@ -25,6 +25,7 @@
   }
   // Validasi avatar dari siapa pun (dipakai host & saat menggambar): { e: emoji, x: aksesori, b: warna }
   function cleanAv(a) {
+    if (a && a.v === 2 && window.CHR) return window.CHR.clean(a);
     if (typeof a === "string") a = { e: a };
     if (!a || typeof a !== "object") a = {};
     let e = firstGrapheme(String(a.e || "").trim()).slice(0, 16);
@@ -33,11 +34,18 @@
     const b = Number.isInteger(a.b) && a.b >= 0 && a.b < AV_COLORS.length ? a.b : 0;
     return { e, x, b };
   }
-  const randomAv = () => ({ e: pick(EMOJIS), x: Math.random() < .5 ? "" : pick(ACCS.slice(1)).e, b: Math.floor(Math.random() * AV_COLORS.length) });
+  const randomAv = () => window.CHR ? window.CHR.random() : ({ e: pick(EMOJIS), x: Math.random() < .5 ? "" : pick(ACCS.slice(1)).e, b: Math.floor(Math.random() * AV_COLORS.length) });
   function avHtml(av, cls = "") {
     const a = cleanAv(av);
+    if (a.v === 2) return `<span class="avt chr ${cls}" style="--avb:${AV_COLORS[a.b] || AV_COLORS[0]}"><span class="avbg"></span>${window.CHR.svg(a, /\b(lg|xl|full)\b/.test(cls))}</span>`;
     const acc = a.x ? ACCS.find((c) => c.e === a.x) : null;
     return `<span class="avt ${cls}" style="--avb:${AV_COLORS[a.b]}"><span class="avbg"></span><span class="ave">${esc(a.e)}</span>${acc ? `<span class="avx ${acc.p}">${acc.e}</span>` : ""}</span>`;
+  }
+  // Reaksi karakter (melambai/senang/sedih) pada elemen yang berisi .avt
+  function react(el, kind = "wave", ms = 1800) {
+    const a = el && (el.classList && el.classList.contains("avt") ? el : el.querySelector(".avt")); if (!a) return;
+    a.classList.remove("happy", "sad", "wave"); void a.offsetWidth; a.classList.add(kind);
+    clearTimeout(a._rt); a._rt = setTimeout(() => a.classList.remove(kind), ms);
   }
   const keep = {
     get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -112,7 +120,7 @@
   const muteBtn = document.getElementById("muteBtn");
   const syncMute = () => { muteBtn.textContent = muted ? "🔇" : "🔊"; };
   syncMute();
-  muteBtn.onclick = () => { muted = !muted; try { localStorage.setItem("cq-muted", muted ? "1" : "0"); } catch {} syncMute(); if (muted) Music.stop(); };
+  muteBtn.onclick = () => { muted = !muted; try { localStorage.setItem("cq-muted", muted ? "1" : "0"); } catch {} syncMute(); if (muted) Music.halt(); else Music.resume(); };
 
   let ac = null;
   function audio() {
@@ -137,18 +145,50 @@
     wrong() { tone(220, .25, "sawtooth", 0, .07); tone(160, .35, "sawtooth", .2, .07); },
     gong() { tone(196, .6, "triangle", 0, .12); tone(294, .6, "triangle", 0, .08); },
     fanfare() { [523, 523, 523, 659, 784, 659, 784, 1046].forEach((f, i) => tone(f, .2, "triangle", i * .14, .1)); },
+    // hitung mundur 5 detik terakhir: "tut" pendek tiap detik, lalu "tuuut" panjang saat waktu habis
+    beep() { tone(880, .14, "square", 0, .11); },
+    beepLong() { tone(880, .7, "square", 0, .12); tone(440, .7, "square", 0, .05); },
+    countdownTick(left) { if (left <= 5 && left > 0) this.beep(); else if (left === 0) this.beepLong(); },
   };
   // Musik lobby sederhana (looping arpeggio)
+  // Musik latar (dibuat dengan WebAudio, tanpa file): "lobby" ceria, "quiz" lebih tegang & bersemangat
   const Music = {
-    id: null,
-    start() {
-      if (this.id || muted) return;
-      const notes = [262, 330, 392, 523, 392, 330, 294, 370, 440, 587, 440, 370];
-      let i = 0;
-      this.id = setInterval(() => { if (!muted) tone(notes[i++ % notes.length], .16, "triangle", 0, .035); }, 220);
+    id: null, kind: null, step: 0,
+    SONGS: {
+      lobby: {
+        ms: 230, vol: .035,
+        // C – Am – F – G, arpeggio + bass
+        bass: [131, 0, 0, 0, 110, 0, 0, 0, 87, 0, 0, 0, 98, 0, 0, 0],
+        arp: [262, 330, 392, 523, 220, 262, 330, 440, 175, 220, 262, 349, 196, 247, 294, 392],
+      },
+      quiz: {
+        ms: 175, vol: .03,
+        // ostinato A minor yang mendorong + tik-tik ritmis
+        bass: [110, 110, 0, 110, 131, 0, 110, 0, 98, 98, 0, 98, 117, 0, 98, 0],
+        arp: [440, 0, 523, 0, 659, 0, 523, 0, 392, 0, 494, 0, 587, 0, 494, 0],
+        hat: true,
+      },
     },
-    stop() { clearInterval(this.id); this.id = null; },
+    start(kind = "lobby") {
+      this.kind = kind;
+      if (this.id && this.playing === kind) return;
+      this.halt();
+      if (muted) return;
+      const sg = this.SONGS[kind]; if (!sg) return;
+      this.playing = kind; this.step = 0;
+      this.id = setInterval(() => {
+        if (muted) return;
+        const i = this.step++ % sg.arp.length;
+        if (sg.bass[i]) tone(sg.bass[i], sg.ms / 1000 * 1.6, "triangle", 0, sg.vol * 1.6);
+        if (sg.arp[i]) tone(sg.arp[i], sg.ms / 1000 * .8, "triangle", 0, sg.vol);
+        if (sg.hat && i % 2 === 1) tone(6200, .025, "square", 0, sg.vol * .35);
+      }, sg.ms);
+    },
+    halt() { clearInterval(this.id); this.id = null; this.playing = null; },
+    stop() { this.halt(); this.kind = null; },
+    resume() { if (this.kind && !this.id) this.start(this.kind); },
   };
+;
 
   // ---------- Confetti ----------
   function confetti(duration = 3500) {
@@ -182,6 +222,27 @@
     }, 100);
     return () => clearInterval(id);
   }
+
+  // Waktu baca: soal tampil dulu READ_SECS detik (jawaban terkunci), baru timer menjawab berjalan
+  const READ_SECS = 5;
+  function readThenCountdown(readSecs, secs, onRead, onTick, onDone) {
+    let stop = () => {}; let cancelled = false;
+    if (readSecs > 0) {
+      onRead(readSecs);
+      stop = countdown(readSecs, (l) => { if (l > 0) onRead(l); }, () => {
+        if (cancelled) return;
+        onRead(0);
+        stop = countdown(secs, onTick, onDone);
+      });
+    } else stop = countdown(secs, onTick, onDone);
+    return () => { cancelled = true; stop(); };
+  }
+  // Teks penjelasan jawaban benar (dipakai host & HP)
+  const explainOf = (q) => q.e || q.f || "";
+  const explainHtml = (right, text, cls = "") => `<div class="explain ${cls}">
+      <div class="ex-right"><span>✅ Jawaban benar</span><b>${esc(right)}</b></div>
+      ${text ? `<div class="ex-text"><span>💡 Penjelasan</span>${esc(text)}</div>` : ""}
+    </div>`;
 
   function answerButtons(q, { clickable = false, cls = "answers" } = {}) {
     return `<div class="${cls}${q.a.length === 2 ? " two" : ""}">${q.a.map((opt, i) =>
@@ -259,7 +320,7 @@
     }
     let t = 20;
     const label = (c) => sessions ? `${c} soal` : c === total ? `Semua (${c})` : c;
-    const sumText = () => `${SESS.length} sesi × ${n} soal = <b>${n * SESS.length} soal</b>, ${RULES.prize ? `tiap sesi 1 pemenang dapat ${RULES.prize} (pemenang tidak bisa menang lagi)` : "tiap sesi ada juara 1-2-3"}.<br>${SESS.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}`).join(" · ")}`;
+    const sumText = () => `${SESS.length} sesi × ${n} soal = <b>${n * SESS.length} soal</b>, ${RULES.prize ? `tiap sesi 1 pemenang dapat ${RULES.prize} (pemenang tidak ikut sesi berikutnya)` : "tiap sesi ada juara 1-2-3"}.<br>${SESS.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}`).join(" · ")}`;
     render(`
       <div class="center">
         <h1 class="logo">${title}</h1>
@@ -359,10 +420,10 @@
         const av = cleanAv(msg.av);
         const p = existing || { key, name, av, score: 0, streak: 0, sess: SESS.map(() => 0), move: 0 };
         p.conn = conn; p.online = true; p.av = av; p.tok = msg.tok;
-        this.players.set(key, p);
+        this.players.set(key, p); this._newKey = key;
         conn.send({ t: "joined", ok: true, name: p.name, av: p.av, score: p.score, started: this.phase !== "lobby" });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
-        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.questionMsg()); this.drawAnswered(); }
+        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p) }); this.drawAnswered(); }
         return;
       }
       if (msg.t === "avatar") {
@@ -382,7 +443,9 @@
         if (!p || p.frozen || this.phase !== "question" || msg.qi !== this.qi || this.answers.has(p.key)) return;
         const choice = +msg.choice;
         if (!(choice >= 0 && choice < this.deck[this.qi].a.length)) return;
-        this.answers.set(p.key, { choice, elapsed: (Date.now() - this.qStart) / 1000 });
+        if (Date.now() < this.qStart - 300) return; // masih waktu baca
+        if (this.isPrevWinner && this.isPrevWinner(p)) return; // pemenang sesi sebelumnya = penonton
+        this.answers.set(p.key, { choice, elapsed: Math.max(0, (Date.now() - this.qStart) / 1000) });
         this.send(p, { t: "ack" });
         Sfx.tick();
         const el = document.getElementById("ansNum"); if (el) el.textContent = this.answers.size;
@@ -412,7 +475,7 @@
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       this.drawPlayers();
-      Music.start();
+      Music.start("lobby");
     },
     drawPlayers() {
       const box = document.getElementById("players"); if (!box) return;
@@ -420,7 +483,7 @@
       document.getElementById("pCount").textContent = list.length;
       document.getElementById("nextBtn").disabled = list.length === 0;
       box.innerHTML = list.length
-        ? `<div class="players">${list.map((p) => `<div class="player-chip" data-k="${esc(p.key)}" title="Keluarkan">${avHtml(p.av)} ${esc(p.name)}</div>`).join("")}</div>`
+        ? `<div class="players">${list.map((p) => `<div class="player-chip" data-k="${esc(p.key)}" title="Keluarkan">${avHtml(p.av, p.key === this._newKey ? "wave" : "")} ${esc(p.name)}</div>`).join("")}</div>`
         : `<div class="waiting-text">Menunggu pemain bergabung… ⏳</div>`;
       box.querySelectorAll(".player-chip").forEach((el) => el.onclick = () => {
         const p = this.players.get(el.dataset.k); if (!p) return;
@@ -441,6 +504,7 @@
 
     // Layar pembuka tiap sesi
     sessionIntro(s) {
+      Music.start("quiz");
       if (RULES.prize) return this.prizeIntro(s);
       this.phase = "intro";
       const info = SESS[s];
@@ -476,6 +540,7 @@
     },
     isPrevWinner(p) { return !!(RULES.prize && (this.sessWinners || []).includes(p.key)); },
     prizeIntro(s) {
+      Music.start("quiz");
       this.phase = "intro";
       const info = SESS[s];
       // Tiap sesi dihitung dari nol: papan peringkat selama sesi = poin sesi ini
@@ -494,7 +559,7 @@
           <div class="prize-tag big">Juara 1 sesi ini dapat ${esc(RULES.prize)}</div>
           <p style="font-size:clamp(18px,2.4vw,24px);margin:0">${info.desc} · ${this.perSess} soal</p>
           ${prev.length ? `<div class="mini-top">${prev.map(({ p, i }) => `<span>🏆 Sesi ${i + 1}: ${avHtml(p.av)} ${esc(p.name)}</span>`).join("")}</div>
-            <p class="foot">Pemenang sesi sebelumnya tetap boleh main, tapi tidak bisa menang lagi.</p>` : ""}
+            <p class="foot">Pemenang sesi sebelumnya jadi penonton — tidak ikut menjawab lagi.</p>` : ""}
         </div>
         <div class="host-actions"><button class="btn white" id="nextBtn">Mulai Sesi ${s + 1} ▶</button></div>`);
       if (s === 0) Sfx.go(); else Sfx.gong();
@@ -516,7 +581,8 @@
       const q = this.deck[this.qi]; const s = this.sess();
       return {
         t: "question", qi: this.qi, total: this.deck.length, q: q.q, a: q.a, time: this.time,
-        left: Math.max(1, Math.round(this.time - (Date.now() - this.qStart) / 1000)),
+        left: Math.max(1, Math.round(this.time - Math.max(0, (Date.now() - this.qStart) / 1000))),
+        read: Math.max(0, Math.ceil((this.qStart - Date.now()) / 1000)),
         s, qs: this.qi % this.perSess, per: this.perSess, mult: SESS[s].mult, img: q.img || null,
       };
     },
@@ -524,11 +590,11 @@
       this.qi++;
       if (this.qi >= this.deck.length) return this.finish();
       const q = this.deck[this.qi]; const s = this.sess();
-      this.phase = "question"; this.answers = new Map(); this.qStart = Date.now();
+      this.phase = "question"; this.answers = new Map(); this.qStart = Date.now() + READ_SECS * 1000;
       render(`
         <div class="q-head">${esc(q.q)}</div>
         <div class="q-mid">
-          <div class="timer" id="timer">${this.time}</div>
+          <div class="timer reading" id="timer">📖${READ_SECS}</div>
           ${q.img && window.seoImg ? `<div class="q-img">${window.seoImg(q.img)}</div>` : `<div class="q-brain" aria-hidden="true"></div>`}
           <div class="ans-count"><b id="ansNum">0</b>Jawaban</div>
         </div>
@@ -538,18 +604,21 @@
         <div class="host-actions"><button class="btn white" id="nextBtn">Lewati ⏭</button></div>`);
       document.getElementById("nextBtn").onclick = () => this.reveal();
       this.drawAnswered();
-      this.onlinePlayers().forEach((p) => this.send(p, this.questionMsg()));
+      this.onlinePlayers().forEach((p) => this.send(p, { ...this.questionMsg(), spectator: this.isPrevWinner(p) }));
       Sfx.go();
-      this.stopTimer = countdown(this.time, (left) => {
+      this.stopTimer = readThenCountdown(READ_SECS, this.time, (r) => {
+        const t = document.getElementById("timer"); if (!t) return;
+        if (r > 0) { t.textContent = `📖${r}`; t.classList.add("reading"); } else { t.classList.remove("reading"); t.textContent = this.time; Sfx.go(); }
+      }, (left) => {
         const t = document.getElementById("timer"); if (!t) return;
         t.textContent = left; t.classList.toggle("low", left <= 5);
-        if (left <= 5 && left > 0) Sfx.tickLow();
+        Sfx.countdownTick(left);
       }, () => this.reveal());
     },
     // Panel host: siapa yang sudah menjawab (tanpa membocorkan jawabannya)
     drawAnswered() {
       const box = document.getElementById("answered"); if (!box || this.phase !== "question") return;
-      const list = [...this.players.values()].filter((p) => p.online || this.answers.has(p.key));
+      const list = [...this.players.values()].filter((p) => (p.online || this.answers.has(p.key)) && !this.isPrevWinner(p));
       const done = list.filter((p) => this.answers.has(p.key))
         .sort((a, b) => this.answers.get(a.key).elapsed - this.answers.get(b.key).elapsed);
       const wait = list.filter((p) => !this.answers.has(p.key));
@@ -559,11 +628,11 @@
     },
     checkAllAnswered() {
       if (this.phase !== "question") return;
-      const online = this.onlinePlayers().filter((p) => !p.frozen);
+      const online = this.onlinePlayers().filter((p) => !p.frozen && !this.isPrevWinner(p));
       if (online.length && online.every((p) => this.answers.has(p.key))) setTimeout(() => (this.mode === "map" ? this.mReveal() : this.reveal()), 400);
     },
     rankOf() {
-      const sorted = [...this.players.values()].sort((a, b) => b.score - a.score);
+      const sorted = [...this.players.values()].filter((p) => !this.isPrevWinner(p)).sort((a, b) => b.score - a.score);
       return { sorted, rank: (p) => sorted.indexOf(p) + 1 };
     },
     reveal() {
@@ -597,7 +666,7 @@
           score: p.score, rank: rank(p), total: sorted.length, streak: p.streak, move: p.move, mult, s,
           behind: ahead ? { name: ahead.name, gap: ahead.score - p.score } : null,
           chaser: idx === 0 && behindMe ? { name: behindMe.name, gap: p.score - behindMe.score } : null,
-          right: q.a[q.c], board: boardRows(sorted, p, 5), qn: (this.qi % this.perSess) + 1, per: this.perSess,
+          right: q.a[q.c], exp: explainOf(q), board: boardRows(sorted, p, 5), qn: (this.qi % this.perSess) + 1, per: this.perSess,
         });
       }
       const max = Math.max(1, ...counts);
@@ -610,7 +679,7 @@
             <div class="bar-foot${i === q.c ? " ok" : ""}">${SHAPES[i]}</div>
           </div>`).join("")}
         </div>
-        ${q.f ? `<div class="fact">💡 ${esc(q.f)}</div>` : ""}
+        ${explainHtml(q.a[q.c], explainOf(q), "host")}
         ${answerButtons(q)}
         <div class="host-actions"><button class="btn white" id="nextBtn">Papan Peringkat 🏆</button></div>`);
       document.querySelectorAll(".answers .ans").forEach((el, i) => {
@@ -639,7 +708,7 @@
         const from = prev ? prev.score.get(p.key) ?? 0 : p.score;
         return `<div class="lb-row flip${p.move > 0 ? " rising" : ""}" data-k="${esc(p.key)}">
             <span class="lb-rank">${i + 1}</span>
-            <span class="lb-name">${avHtml(p.av)} ${esc(p.name)}${this.isPrevWinner(p) ? ` <small class="won-tag">sudah menang</small>` : ""}${p.streak >= 2 ? `<span class="streak">🔥${p.streak}</span>` : ""}</span>
+            <span class="lb-name">${avHtml(p.av, p.move > 0 ? "happy" : "")} ${esc(p.name)}${this.isPrevWinner(p) ? ` <small class="won-tag">sudah menang</small>` : ""}${p.streak >= 2 ? `<span class="streak">🔥${p.streak}</span>` : ""}</span>
             ${mv}
             <span class="lb-right"><span class="lb-score" data-from="${from}" data-to="${p.score}">${from}</span>${gap}</span>
           </div>`;
@@ -700,7 +769,7 @@
     podiumHtml(list, ptsOf) {
       const slot = (p, cls, medal) => p ? `
         <div class="pod ${cls}">
-          <div class="pod-name">${avHtml(p.av, "lg")}<br>${esc(p.name)}</div>
+          <div class="pod-name">${avHtml(p.av, cls === "p1" ? "lg happy" : "lg")}<br>${esc(p.name)}</div>
           <div class="pod-block"><span class="medal">${medal}</span><span class="pts">${ptsOf(p)}</span></div>
         </div>` : `<div class="pod ${cls}"></div>`;
       return `<div class="podium">${slot(list[1], "p2", "2")}${slot(list[0], "p1", "1")}${slot(list[2], "p3", "3")}</div>`;
@@ -731,19 +800,19 @@
         <div class="center" style="justify-content:flex-start;padding-top:24px">
           ${this.sessSteps(s + 1)}
           <div class="title-pill">🏆 Pemenang Sesi ${s + 1}: ${info.emoji} ${esc(info.name)}</div>
-          ${win ? `<div class="prize-win">${avHtml(win.av, "xl")}<div class="prize-name">${esc(win.name)}</div>
+          ${win ? `<div class="prize-win">${avHtml(win.av, "xl happy")}<div class="prize-name">${esc(win.name)}</div>
               <div class="prize-pts">+${win.sess[s]} poin di sesi ini</div><div class="prize-tag">${esc(RULES.prize)}</div></div>`
             : `<p class="foot">Belum ada pemenang di sesi ini (tidak ada yang mencetak poin).</p>`}
           <div class="lb-sub">Poin sesi ${s + 1}</div>
           <div class="lb">${ranked.slice(0, 6).map((p, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(p.av)} ${esc(p.name)}${prevWinners.has(p.key) ? ` <small class="won-tag">sudah menang</small>` : ""}</span><span class="lb-right"><span class="lb-score">${p.sess[s]}</span></span></div>`).join("")}</div>
-          <p class="foot">Pemenang sesi sebelumnya tidak bisa menang lagi — kesempatan untuk yang lain! ${last ? "" : `Berikutnya: <b>Sesi ${s + 2} — ${SESS[s + 1].emoji} ${SESS[s + 1].name}</b>.`}</p>
+          <p class="foot">Pemenang sudah tidak ikut menjawab di sesi berikutnya — kesempatan untuk yang lain! ${last ? "" : `Berikutnya: <b>Sesi ${s + 2} — ${SESS[s + 1].emoji} ${SESS[s + 1].name}</b>.`}</p>
         </div>
         <div class="host-actions"><button class="btn ${last ? "green" : "white"}" id="nextBtn">${last ? "Lihat Semua Pemenang 🏆" : `Lanjut ke Sesi ${s + 2} ▶`}</button></div>`);
       setTimeout(() => { Sfx.fanfare(); if (win) confetti(3000); }, 600);
       document.getElementById("nextBtn").onclick = () => (last ? this.finish() : this.sessionIntro(s + 1));
     },
     prizeFinish() {
-      this.phase = "end"; this.stopTimer && this.stopTimer();
+      this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop();
       const wins = SESS.map((sx, s) => ({ sx, s, p: this.players.get((this.sessWinners || [])[s]) || null }));
       const { sorted, rank } = this.rankOf();
       for (const p of this.players.values()) {
@@ -755,7 +824,7 @@
           <div class="title-pill">🏆 Pemenang ${esc(RULES.prize)}</div>
           <div class="prize-grid">${wins.map(({ sx, s, p }) => `
             <div class="prize-card${p ? "" : " empty"}"><div class="prize-sess">${sx.emoji} Sesi ${s + 1} · ${esc(sx.name)}</div>
-              ${p ? `${avHtml(p.av, "xl")}<div class="prize-name">${esc(p.name)}</div><div class="prize-pts">+${p.sess[s]} poin</div><div class="prize-tag">${esc(RULES.prize)}</div>` : `<div class="muted">Tidak ada pemenang</div>`}
+              ${p ? `${avHtml(p.av, "xl happy")}<div class="prize-name">${esc(p.name)}</div><div class="prize-pts">+${p.sess[s]} poin</div><div class="prize-tag">${esc(RULES.prize)}</div>` : `<div class="muted">Tidak ada pemenang</div>`}
             </div>`).join("")}</div>
           <div class="row">
             <button class="btn white" id="allBtn">📋 Rekap poin</button>
@@ -815,7 +884,7 @@
     },
     finish() {
       if (RULES.prize) return this.prizeFinish();
-      this.phase = "end"; this.stopTimer && this.stopTimer();
+      this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop();
       const { sorted, rank } = this.rankOf();
       for (const p of this.players.values()) this.send(p, { t: "end", rank: rank(p), score: p.score, total: sorted.length, sess: p.sess });
       const champs = SESS.map((sx, s) => {
@@ -914,24 +983,27 @@
       document.getElementById("hm").onclick = () => { location.href = location.pathname; };
     },
 
-    // Pembuat karakter: pilih/ketik emoji, aksesori, warna latar. edit=true untuk mengubah setelah masuk room.
+    // Pembuat karakter: kepala (bentuk, kulit, wajah, rambut), badan (baju, warna, pegangan), karakter unik, latar.
+    // edit=true untuk mengubah setelah masuk room. Karakter bereaksi saat diketuk.
     nickname(edit = false) {
-      let av = cleanAv(edit ? this.av : (() => { try { return JSON.parse(keep.get("cq-char")); } catch { return null; } })() || randomAv());
+      const C = window.CHR;
+      let av = C.clean(edit ? this.av : (() => { try { return JSON.parse(keep.get("cq-char")); } catch { return null; } })()) || C.random();
       const lastName = edit ? this.name : (keep.get("cq-lastname") || "");
+      let tab = "kepala";
+      const TALK = ["Halo! 👋", "Siap juara! 🏆", "Gas terus! 🚀", "Aku keren kan? 😎", "Ayo main! 🎮", "Semangat! 💪"];
       render(`
         <div class="center creator">
           <h1 class="logo" style="font-size:clamp(24px,7vw,34px)">${edit ? "Ubah" : "Buat"} <span class="hl">karaktermu</span></h1>
-          <div class="char-preview"><div id="pv"></div><div class="char-name" id="pvName"></div></div>
+          <div class="char-stage">
+            <div class="char-bubble" id="bub">Ketuk aku! 👋</div>
+            <button type="button" class="char-tap" id="pv" aria-label="Ketuk karakter"></button>
+            <div class="char-name" id="pvName"></div>
+          </div>
           <form class="card char-card" id="nf" autocomplete="off">
             ${edit ? "" : `<b>Nama panggilan</b>
             <input class="input name-input" id="nm" maxlength="15" placeholder="Nama kamu" value="${esc(lastName)}" aria-label="Nama panggilan" />`}
-            <b>Karakter</b>
-            <div class="emoji-grid" id="eg">${EMOJIS.map((e) => `<button type="button" class="av" data-e="${e}" aria-label="${e}">${e}</button>`).join("")}</div>
-            <input class="input own-emoji" id="own" maxlength="16" placeholder="…atau ketik / tempel emoji sendiri" aria-label="Emoji sendiri" />
-            <b>Aksesori</b>
-            <div class="acc-row" id="ac">${ACCS.map((c) => `<button type="button" class="av" data-x="${c.e}" aria-label="${c.e || "Tanpa aksesori"}">${c.e || "✕"}</button>`).join("")}</div>
-            <b>Warna latar</b>
-            <div class="color-row" id="cr">${AV_COLORS.map((c, i) => `<button type="button" class="sw" data-b="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join("")}</div>
+            <div class="ctabs" id="tabs">${[["kepala", "🙂 Kepala"], ["badan", "👕 Badan"], ["unik", "✨ Unik"], ["latar", "🎨 Latar"]].map(([k, t]) => `<button type="button" class="ctab" data-t="${k}">${t}</button>`).join("")}</div>
+            <div id="tabBody" class="tab-body"></div>
             <div class="char-actions">
               <button type="button" class="btn outline" id="rnd">🎲 Acak</button>
               <button class="btn" type="submit">${edit ? "Simpan ✓" : "Oke, gas! 🚀"}</button>
@@ -940,24 +1012,47 @@
           </form>
         </div>`);
       const nm = document.getElementById("nm");
-      const own = document.getElementById("own");
+      const pv = document.getElementById("pv"), bub = document.getElementById("bub");
+      const say = (t, kind = "wave") => { bub.textContent = t; bub.classList.remove("show"); void bub.offsetWidth; bub.classList.add("show"); react(pv, kind); };
       const sync = () => {
-        document.getElementById("pv").innerHTML = avHtml(av, "xl");
+        pv.innerHTML = avHtml(av, "xl");
         document.getElementById("pvName").textContent = (nm ? nm.value.trim() : this.name) || "Nama kamu";
-        document.querySelectorAll("#eg .av").forEach((x) => x.classList.toggle("on", x.dataset.e === av.e));
-        document.querySelectorAll("#ac .av").forEach((x) => x.classList.toggle("on", x.dataset.x === av.x));
-        document.querySelectorAll("#cr .sw").forEach((x) => x.classList.toggle("on", +x.dataset.b === av.b));
       };
-      sync();
+      const mini = (patch, full = false) => `<span class="cmini">${C.svg({ ...av, ...patch }, full)}</span>`;
+      const opt = (key, i, label, inner) => `<button type="button" class="copt${av[key] === i ? " on" : ""}" data-k="${key}" data-i="${i}" title="${esc(label)}">${inner}<span>${esc(label)}</span></button>`;
+      const sw = (key, colors) => `<div class="cswatches">${colors.map((c, i) => `<button type="button" class="sw${av[key] === i ? " on" : ""}" data-k="${key}" data-i="${i}" style="background:${c}" aria-label="Warna ${i + 1}"></button>`).join("")}</div>`;
+      const sec = (title, html) => `<b class="csec">${title}</b>${html}`;
+      const TABS = {
+        kepala: () => sec("Bentuk kepala", `<div class="copts">${C.P.head.map((h, i) => opt("hd", i, h.n, mini({ hd: i }))).join("")}</div>`)
+          + sec("Warna kulit", sw("sk", C.P.skin))
+          + sec("Wajah", `<div class="copts">${C.P.face.map((f, i) => opt("fc", i, f.n, mini({ fc: i }))).join("")}</div>`)
+          + sec("Rambut / topi", `<div class="copts">${C.P.hair.map((h, i) => opt("hr", i, h.n, mini({ hr: i }))).join("")}</div>`)
+          + sec("Warna rambut / topi", sw("hc", C.P.hairc)),
+        badan: () => sec("Baju", `<div class="copts">${C.P.outfit.map((o, i) => opt("ot", i, o.n, mini({ ot: i }, true))).join("")}</div>`)
+          + sec("Warna baju", sw("oc", C.P.outc))
+          + sec("Pegang", `<div class="copts items">${C.P.item.map((it, i) => opt("it", i, it.n, `<span class="cemo">${it.id || "✕"}</span>`)).join("")}</div>`),
+        unik: () => sec("Karakter unik", `<div class="copts presets">${C.PRESETS.map((x, i) => `<button type="button" class="copt preset" data-p="${i}"><span class="cmini">${C.svg(x.a, true)}</span><span>${esc(x.n)}</span></button>`).join("")}</div>`)
+          + `<p class="muted" style="margin:6px 0 0">Pilih karakter unik, lalu ubah lagi detailnya di tab Kepala & Badan.</p>`,
+        latar: () => sec("Warna latar", sw("b", AV_COLORS)),
+      };
+      const drawTab = () => {
+        document.querySelectorAll("#tabs .ctab").forEach((x) => x.classList.toggle("on", x.dataset.t === tab));
+        const body = document.getElementById("tabBody");
+        body.innerHTML = TABS[tab]();
+        body.querySelectorAll("[data-k]").forEach((x) => x.onclick = () => {
+          av = { ...av, [x.dataset.k]: +x.dataset.i }; Sfx.tick(); sync(); drawTab();
+          if (x.dataset.k === "fc" || x.dataset.k === "it") react(pv, "wave", 1200);
+        });
+        body.querySelectorAll("[data-p]").forEach((x) => x.onclick = () => {
+          av = { ...C.PRESETS[+x.dataset.p].a }; Sfx.join(); sync(); drawTab(); say(`Aku ${C.PRESETS[+x.dataset.p].n}! ✨`, "happy");
+        });
+      };
+      document.querySelectorAll("#tabs .ctab").forEach((x) => x.onclick = () => { tab = x.dataset.t; Sfx.tick(); drawTab(); });
+      sync(); drawTab();
+      setTimeout(() => say("Halo! Ketuk aku 👋"), 400);
+      pv.onclick = () => { Sfx.join(); say(pick(TALK), pick(["wave", "happy"])); try { navigator.vibrate && navigator.vibrate(30); } catch {} };
       if (nm) { nm.addEventListener("input", sync); if (!lastName) nm.focus(); }
-      document.querySelectorAll("#eg .av").forEach((x) => x.onclick = () => { av = { ...av, e: x.dataset.e }; own.value = ""; Sfx.tick(); sync(); });
-      document.querySelectorAll("#ac .av").forEach((x) => x.onclick = () => { av = { ...av, x: x.dataset.x }; Sfx.tick(); sync(); });
-      document.querySelectorAll("#cr .sw").forEach((x) => x.onclick = () => { av = { ...av, b: +x.dataset.b }; Sfx.tick(); sync(); });
-      own.addEventListener("input", () => {
-        const g = firstGrapheme(own.value.trim());
-        if (g && EMOJI_RE.test(g)) { av = { ...av, e: g }; sync(); }
-      });
-      document.getElementById("rnd").onclick = () => { av = cleanAv(randomAv()); own.value = ""; Sfx.join(); sync(); };
+      document.getElementById("rnd").onclick = () => { av = C.random(); Sfx.join(); sync(); drawTab(); say("Gaya baru! 🎲", "happy"); };
       if (edit) document.getElementById("cancel").onclick = () => this.backToWaiting();
       document.getElementById("nf").onsubmit = (e) => {
         e.preventDefault();
@@ -992,6 +1087,8 @@
           ${edit ? `<button class="btn outline" id="editChar">✏️ Ubah karakter</button>` : ""}</div>
         <div class="p-bottom"><span>${esc(this.name || "")}</span><span class="score-tag">${this.score}</span></div>`);
       if (edit) document.getElementById("editChar").onclick = () => { Sfx.tick(); this.nickname(true); };
+      const big = document.querySelector(".big-emoji .avt");
+      if (big) { setTimeout(() => react(big, "wave", 2000), 200); big.onclick = () => { Sfx.join(); react(big, pick(["wave", "happy"])); }; }
     },
     backToWaiting() {
       const w = this._wait || ["Kamu sudah masuk! 🎉", "Tunggu host memulai game.", "✅", true];
@@ -1016,8 +1113,8 @@
           Sfx.go(); break;
         case "session": {
           if (msg.prize) {
-            this.score = 0;
-            this.waiting(`Sesi ${msg.s + 1}: ${esc(msg.name)}`, `${msg.per} soal · Juara 1 sesi ini dapat <b>${esc(msg.prize)}</b><br>${msg.alreadyWon ? "Kamu sudah menang di sesi sebelumnya — tetap ikut main ya 😉" : "Jawab cepat & benar untuk jadi pemenang! ⚡"}`, msg.emoji || "🎮", true);
+            this.score = 0; this.spectator = !!msg.alreadyWon;
+            this.waiting(`Sesi ${msg.s + 1}: ${esc(msg.name)}`, `${msg.per} soal · Juara 1 sesi ini dapat <b>${esc(msg.prize)}</b><br>${msg.alreadyWon ? "Kamu sudah menang 🏆 — sekarang jadi <b>penonton</b>. Tonton soalnya & pelajari penjelasannya ya 👀" : "Jawab cepat & benar untuk jadi pemenang! ⚡"}`, msg.alreadyWon ? "👀" : msg.emoji || "🎮", !msg.alreadyWon);
             Sfx.go(); break;
           }
           const info = msg.rank
@@ -1042,43 +1139,77 @@
     },
     question(m) {
       this.qi = m.qi;
+      this.spectator = !!m.spectator;
+      if (m.spectator) {
+        render(`
+          <div class="p-top"><span>Sesi ${m.s + 1} · ${m.qs + 1}/${m.per} · 👀 Penonton</span><span id="pt">${(m.read || 0) > 0 ? `📖 ${m.read}` : `⏱ ${m.left}`}</span></div>
+          <div class="p-q">${esc(m.q)}</div>
+          ${m.img && window.seoImg ? `<div class="p-img">${window.seoImg(m.img)}</div>` : ""}
+          <div class="readbar spect">🏆 Kamu sudah menang — mode penonton. Tebak dalam hati, jawabannya muncul nanti!</div>
+          ${answerButtons({ a: m.a }, { cls: "p-answers locked" })}
+          <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">🏆</span></div>`);
+        this.stopTimer && this.stopTimer();
+        this.stopTimer = readThenCountdown(m.read || 0, m.left, (r) => { const el = document.getElementById("pt"); if (el) el.textContent = r > 0 ? `📖 ${r}` : `⏱ ${m.left}`; },
+          (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {});
+        return;
+      }
+      const reading = (m.read || 0) > 0;
       render(`
-        <div class="p-top"><span>${m.s != null ? `Sesi ${m.s + 1} · ${m.qs + 1}/${m.per} <span class="mult-tag">×${m.mult}</span>` : `${m.qi + 1} / ${m.total}`}</span><span id="pt">⏱ ${m.left}</span></div>
+        <div class="p-top"><span>${m.s != null ? `Sesi ${m.s + 1} · ${m.qs + 1}/${m.per} <span class="mult-tag">×${m.mult}</span>` : `${m.qi + 1} / ${m.total}`}</span><span id="pt">${reading ? `📖 ${m.read}` : `⏱ ${m.left}`}</span></div>
         <div class="p-q">${esc(m.q)}</div>
         ${m.img && window.seoImg ? `<div class="p-img">${window.seoImg(m.img)}</div>` : ""}
-        ${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers" })}
+        ${reading ? `<div class="readbar" id="readbar">📖 Baca soalnya dulu… jawab dalam <b id="rb">${m.read}</b></div>` : ""}
+        ${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers" + (reading ? " locked" : "") })}
         <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
-      let sent = false;
+      let sent = false, locked = reading;
       document.querySelectorAll(".p-answers .ans").forEach((b) => b.onclick = () => {
-        if (sent) return; sent = true;
+        if (sent || locked) return; sent = true;
         try { navigator.vibrate && navigator.vibrate(40); } catch {}
         Sfx.tick();
         this.conn.send({ t: "answer", qi: m.qi, choice: +b.dataset.i });
         b.classList.add("picked"); document.querySelectorAll(".p-answers .ans").forEach((x) => { if (x !== b) x.classList.add("dim"); });
       });
       this.stopTimer && this.stopTimer();
-      this.stopTimer = countdown(m.left, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {
+      this.stopTimer = readThenCountdown(m.read || 0, m.left, (r) => {
+        const el = document.getElementById("pt"), rb = document.getElementById("rb");
+        if (r > 0) { if (el) el.textContent = `📖 ${r}`; if (rb) rb.textContent = r; return; }
+        locked = false; const bar = document.getElementById("readbar"); if (bar) bar.remove();
+        const box = document.querySelector(".p-answers"); if (box) box.classList.remove("locked");
+        if (el) el.textContent = `⏱ ${m.left}`; Sfx.go(); try { navigator.vibrate && navigator.vibrate(30); } catch {}
+      }, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {
         if (!sent) this.waiting("Waktu habis! ⌛", "Tunggu hasilnya…", "⌛");
       });
     },
     result(m) {
       this.stopTimer && this.stopTimer();
+      if (this.spectator) {
+        render(`
+          <div class="p-top"><span>${avHtml(this.av)} ${esc(this.name)}</span><span>👀 Penonton</span></div>
+          <div class="center" style="justify-content:flex-start;padding-top:20px;gap:10px">
+            <div class="res-char">${avHtml(this.av, "xl")}<span class="res-badge">🏆</span></div>
+            <div class="title-pill" style="font-size:20px">Mode penonton</div>
+          </div>
+          ${explainHtml(m.right, m.exp || "", "phone")}
+          <div class="p-bottom"><span>${esc(this.name)}</span><span class="score-tag">🏆</span></div>`);
+        return;
+      }
       this.score = m.score;
       const ok = m.correct;
       const sub = !m.answered ? "Kamu tidak menjawab 😴" : ok ? pick(CHEERS_OK) : pick(CHEERS_BAD);
       render(`
         <div class="p-top"><span>${avHtml(this.av)} ${esc(this.name)}</span><span>PIN ${esc(this.pin)}</span></div>
         <div class="result-screen ${ok ? "ok" : "bad"}">
-          <div class="big-emoji">${ok ? "✅" : "❌"}</div>
-          <h2 class="result-title">${ok ? "Benar!" : "Salah"}</h2>
+          <div class="res-char">${avHtml(this.av, "xl " + (ok ? "happy" : "sad"))}<span class="res-badge">${ok ? "✅" : "❌"}</span></div>
+          <h2 class="result-title">${ok ? "Benar!" : m.answered ? "Salah" : "Waktu habis"}</h2>
           <div>${sub}</div>
-          ${ok ? `<div class="points-pill">+${m.gained}${m.mult > 1 ? ` <small>(×${m.mult})</small>` : ""}</div>` : `<div style="opacity:.9">Jawaban: <b>${esc(m.right)}</b></div>`}
+          ${ok ? `<div class="points-pill">+${m.gained}${m.mult > 1 ? ` <small>(×${m.mult})</small>` : ""}</div>` : ""}
           ${m.streak >= 2 ? `<div>🔥 Beruntun ${m.streak}x!</div>` : ""}
           <div style="font-size:20px">Kamu di peringkat <b>#${m.rank}</b>${m.total ? ` dari ${m.total}` : ""}</div>
           ${m.move > 0 ? `<div class="mv-pill up">▲ Naik ${m.move} peringkat!</div>` : m.move < 0 ? `<div class="mv-pill down">▼ Turun ${-m.move} peringkat</div>` : ""}
           ${m.behind ? `<div>${m.behind.gap === 0 ? `Seri dengan ${esc(m.behind.name)}!` : `${m.behind.gap} poin lagi untuk menyalip ${esc(m.behind.name)} 🏃`}</div>`
             : m.rank === 1 ? `<div>👑 Kamu memimpin!${m.chaser ? ` ${esc(m.chaser.name)} mengejar, selisih ${m.chaser.gap} poin` : ""}</div>` : ""}
         </div>
+        ${explainHtml(m.right, m.exp || "", "phone")}
         ${m.board ? `<div class="p-board"><h3>Peringkat${m.s != null ? ` <small>Sesi ${m.s + 1} · Soal ${m.qn}/${m.per}</small>` : ""}</h3>${boardHtml(m.board)}</div>` : ""}
         <div class="p-bottom"><span>${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
       ok ? Sfx.correct() : Sfx.wrong();
@@ -1117,7 +1248,7 @@
       this.stopTimer && this.stopTimer();
       this.score = m.score;
       render(`
-        <div class="p-top"><span>Sesi ${m.s + 1} · Soal ${m.qn}/${m.per} <span class="mult-tag">×${m.mult}</span></span><span>#${m.rank} dari ${m.total}</span></div>
+        <div class="p-top"><span>Sesi ${m.s + 1} · Soal ${m.qn}/${m.per}${this.spectator ? "" : ` <span class="mult-tag">×${m.mult}</span>`}</span><span>${this.spectator ? "👀 Penonton" : `#${m.rank} dari ${m.total}`}</span></div>
         <div class="p-board">
           <div class="title-pill" style="font-size:22px;align-self:center">Papan Peringkat</div>
           ${boardHtml(m.rows)}
@@ -1175,11 +1306,11 @@
     next() {
       this.qi++;
       if (this.qi >= this.deck.length) return this.finish();
-      const q = this.deck[this.qi]; const start = Date.now(); let done = false;
+      const q = this.deck[this.qi]; let start = Date.now() + READ_SECS * 1000; let done = false, locked = true;
       render(`
         <div class="q-head">${esc(q.q)}</div>
         <div class="q-mid">
-          <div class="timer" id="timer">${this.time}</div>
+          <div class="timer reading" id="timer">📖${READ_SECS}</div>
           <div class="q-brain" aria-hidden="true"></div>
           <div class="ans-count"><b>${this.score}</b>Poin</div>
         </div>
@@ -1200,17 +1331,24 @@
         });
         document.querySelector(".q-mid").innerHTML = `
           <div class="timer" style="background:${ok ? "var(--green)" : "var(--red)"}">${ok ? "✔" : "✖"}</div>
-          <div style="text-align:center;font-size:clamp(20px,3vw,30px);font-weight:600">${choice === -1 ? "Waktu habis! ⌛" : ok ? `${pick(CHEERS_OK)}<br>+${gained}` : pick(CHEERS_BAD)}${this.streak >= 2 ? `<br>🔥 ${this.streak}x beruntun` : ""}${q.f ? `<div class="fact" style="margin-top:10px">💡 ${esc(q.f)}</div>` : ""}</div>
+          <div style="text-align:center;font-size:clamp(20px,3vw,30px);font-weight:600">${choice === -1 ? "Waktu habis! ⌛" : ok ? `${pick(CHEERS_OK)}<br>+${gained}` : pick(CHEERS_BAD)}${this.streak >= 2 ? `<br>🔥 ${this.streak}x beruntun` : ""}</div>
           <div class="ans-count"><b>${this.score}</b>Poin</div>`;
+        document.querySelector(".q-mid").insertAdjacentHTML("afterend", explainHtml(q.a[q.c], explainOf(q), "host"));
         const act = document.createElement("div"); act.className = "host-actions";
         act.innerHTML = `<button class="btn white" id="nextBtn">${this.qi + 1 >= this.deck.length ? "Lihat hasil 🏁" : "Lanjut ▶"}</button>`;
         $app.appendChild(act);
         document.getElementById("nextBtn").onclick = () => this.next();
       };
-      document.querySelectorAll(".answers .ans").forEach((b) => b.onclick = () => finish(+b.dataset.i));
-      const stop = countdown(this.time, (left) => {
+      document.querySelector(".answers").classList.add("locked");
+      document.querySelectorAll(".answers .ans").forEach((b) => b.onclick = () => { if (!locked) finish(+b.dataset.i); });
+      const stop = readThenCountdown(READ_SECS, this.time, (r) => {
         const el = document.getElementById("timer"); if (!el || done) return;
-        el.textContent = left; el.classList.toggle("low", left <= 5); if (left <= 5 && left > 0) Sfx.tickLow();
+        if (r > 0) { el.textContent = `📖${r}`; return; }
+        locked = false; start = Date.now(); el.classList.remove("reading"); el.textContent = this.time;
+        document.querySelector(".answers").classList.remove("locked"); Sfx.go();
+      }, (left) => {
+        const el = document.getElementById("timer"); if (!el || done) return;
+        el.textContent = left; el.classList.toggle("low", left <= 5); Sfx.countdownTick(left);
       }, () => finish(-1));
     },
     finish() {
@@ -1234,7 +1372,7 @@
   };
 
   // Dipakai mode Balapan Peta (map.js)
-  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions };
+  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, react };
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

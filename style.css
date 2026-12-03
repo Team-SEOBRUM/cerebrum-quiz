@@ -616,3 +616,80 @@ body.space .clue-box { border-left-color: #a78bfa; }
 .prize-card.empty { border-color: var(--line); }
 .prize-sess { font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; font-size: 13px; }
 .won-tag { background: #ffb703; color: var(--ink); padding: 1px 6px; font-size: .55em; font-weight: 900; vertical-align: middle; }
+
+/* ===== Waktu baca 5 detik ===== */
+.timer.reading { background: #3a8bff; border-color: #3a8bff; font-size: clamp(26px, 4vw, 44px); animation: none; }
+.readbar { margin: 4px 12px 0; padding: 10px 14px; background: #3a8bff; color: #fff; font-weight: 800; text-align: center; font-size: 16px; animation: pulseRead 1s ease-in-out infinite alternate; }
+.readbar b { font-size: 1.3em; }
+@keyframes pulseRead { to { background: #2563eb; } }
+.p-answers.locked .ans { opacity: .45; filter: grayscale(.5); pointer-events: none; }
+.answers.locked .ans { opacity: .5; pointer-events: none; }
+
+/* ===== Penjelasan jawaban benar ===== */
+.explain { margin: 0 16px 10px; background: var(--bg-2); border: 1px solid var(--line); border-left: 6px solid var(--accent); padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; text-align: left; animation: slide .45s both; }
+.explain .ex-right { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.explain .ex-right span, .explain .ex-text span { font-size: 12px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--accent); }
+.explain .ex-right b { font-family: var(--head); font-stretch: 112%; font-size: clamp(17px, 2.2vw, 24px); }
+.explain .ex-text { font-size: clamp(15px, 1.9vw, 21px); line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+.explain.host { max-width: 1100px; align-self: center; width: calc(100% - 32px); }
+.explain.phone { margin: 10px 12px 4px; }
+.explain.phone .ex-right b { font-size: 17px; }
+.explain.phone .ex-text { font-size: 15px; }
+body.space .explain { background: rgba(14, 16, 52, .88); border-color: rgba(120, 140, 255, .3); border-left-color: var(--accent); }
+
+/* ===== Karakter kustom (chars.js) ===== */
+.avt.chr { overflow: visible; }
+.avt.chr .chr-svg { position: relative; width: 100%; height: 100%; display: block; overflow: visible; }
+.avt.chr.lg, .avt.chr.xl { width: 1.6em; height: 1.95em; }
+.chr-svg .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+.avt.lg .ch, .avt.xl .ch, .player-chip .avt .ch { animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-1.6px); } }
+.chr-svg .arm { transition: transform .35s cubic-bezier(.3, 1.5, .5, 1); }
+.chr-svg .al { transform-box: view-box; transform-origin: 21.5px 75px; }
+.chr-svg .ar { transform-box: view-box; transform-origin: 78.5px 75px; }
+/* senang: lompat + tangan ke atas */
+.avt.happy .al { transform: rotate(150deg); }
+.avt.happy .ar { transform: rotate(-150deg); }
+.avt.happy .chr-svg { animation: hop2 .55s ease-in-out 3; }
+@keyframes hop2 { 50% { transform: translateY(-14%); } }
+/* sedih: kepala menunduk, warna pudar */
+.avt.sad .ch { animation: none; transform-box: view-box; transform-origin: 50px 66px; transform: translateY(3px) rotate(-8deg); transition: transform .45s; }
+.avt.sad .chr-svg { filter: saturate(.5) brightness(.9); }
+.avt.sad .al { transform: rotate(10deg); }
+.avt.sad .ar { transform: rotate(-10deg); }
+/* melambai */
+.avt.wave .ar { animation: waveArm .32s ease-in-out 6 alternate; }
+@keyframes waveArm { from { transform: rotate(-115deg); } to { transform: rotate(-165deg); } }
+.big-emoji .avt { cursor: pointer; }
+
+/* hasil jawaban di HP: karakter bereaksi */
+.res-char { position: relative; display: inline-block; font-size: 70px; line-height: 1; }
+.res-char .avt.xl { font-size: 70px; margin: 0; }
+.res-badge { position: absolute; right: -14px; bottom: 4px; font-size: 30px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+
+/* pembuat karakter */
+.char-stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 18px; }
+.char-tap { background: none; border: 0; padding: 0; font-size: 84px; line-height: 1; cursor: pointer; }
+.char-tap .avt.xl { font-size: 84px; margin: 0; }
+.char-bubble { position: absolute; top: -6px; left: 58%; background: var(--fg); color: var(--ink); font-weight: 800; font-size: 13px; padding: 6px 10px; border-radius: 12px 12px 12px 2px; white-space: nowrap; opacity: 0; transform: translateY(6px) scale(.9); transition: .25s; pointer-events: none; z-index: 2; }
+.char-bubble.show { opacity: 1; transform: none; animation: bubbleOut 2.4s 1.2s forwards; }
+@keyframes bubbleOut { to { opacity: 0; transform: translateY(-4px); } }
+.ctabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.ctab { padding: 9px 2px; background: #ececec; color: var(--ink); font-weight: 800; font-size: 12.5px; }
+.ctab.on { background: var(--ink); color: var(--accent); }
+.tab-body { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; padding-right: 2px; }
+.csec { margin-top: 6px; }
+.copts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.copt { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px 4px; background: #f1f1f5; border: 2px solid transparent; color: var(--ink); font-size: 10.5px; font-weight: 700; line-height: 1.1; }
+.copt.on { border-color: var(--ink); background: #fff; box-shadow: inset 0 0 0 2px var(--accent); }
+.cmini { display: block; width: 100%; aspect-ratio: 1; }
+.cmini svg { width: 100%; height: 100%; display: block; }
+.copts.items .copt { padding: 8px 2px; }
+.cemo { font-size: 24px; line-height: 1.2; }
+.copts.presets { grid-template-columns: repeat(3, 1fr); }
+.copt.preset .cmini { aspect-ratio: 100 / 122; }
+.cswatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.readbar.spect { background: #ffb703; color: var(--ink); animation: none; }
+.player-chip .avt.chr { font-size: 2.3em; margin: 0 .1em 0 0; }
+.player-chip { padding: 6px 16px 6px 8px; }
