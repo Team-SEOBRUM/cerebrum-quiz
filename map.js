@@ -556,7 +556,7 @@
     this.stopTimer = readThenCountdown(m.read || 0, m.left, (r) => {
       const el = document.getElementById("pt"), rb = document.getElementById("rb");
       if (r > 0) { if (el) el.textContent = `📖 ${r}`; if (rb) rb.textContent = r; return; }
-      locked = false; const bar = document.getElementById("readbar"); if (bar) bar.remove();
+      locked = false; const bar = document.getElementById("readbar"); if (bar) { bar.classList.add("go"); bar.innerHTML = "✍️ Ayo jawab sekarang!"; }
       const box = document.querySelector(".p-answers"); if (box) box.classList.remove("locked");
       if (el) el.textContent = `⏱ ${m.left}`; Sfx.go();
     }, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {

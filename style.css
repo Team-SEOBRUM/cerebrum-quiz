@@ -720,3 +720,8 @@ body.hosting:not(.on-lobby) #pinBadge {
 #pinBadge span { font-size: 10px; font-weight: 700; opacity: .75; }
 body.hosting:not(.on-lobby) .q-head { padding-left: 170px; }
 @media (max-width: 720px) { body.hosting:not(.on-lobby) #pinBadge b { font-size: 18px; } body.hosting:not(.on-lobby) .q-head { padding-left: 120px; } }
+/* bar baca tetap di tempat (berubah jadi ajakan menjawab) agar tombol jawaban tidak bergeser */
+.readbar { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; }
+.readbar.go { background: var(--accent); color: var(--ink); animation: none; }
+.readbar { height: 44px; line-height: 1; overflow: hidden; }
+.readbar b { line-height: 1; }
