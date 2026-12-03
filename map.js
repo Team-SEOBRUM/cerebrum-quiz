@@ -75,6 +75,11 @@
             <span class="mode-ico">🗺️</span><b>Balapan Peta</b>
             <small>${NQ} soal · jalan di peta sampai 🏁 · senjata ❄️ 💣 🚀 🛡️ 💡 · soal HOTS + clue.</small>
           </button>
+          ${Host.wSetup ? `<button class="mode-card writer" id="mWriter">
+            <span class="mode-tag">SKILL</span>
+            <span class="mode-ico">✍️</span><b>Duel Penulis</b>
+            <small>Quiz penulisan artikel + skill: ✌️ Poin Ganda, ✂️ Hapus 2, 🧱 Writer's Block, 🧲 Magnet Poin, 🛡️ Perisai.</small>
+          </button>` : ""}
           ${Host.seoSetup ? `<button class="mode-card seo" id="mSeo">
             <span class="mode-tag">TIM SEO</span>
             <span class="mode-ico">🔎</span><b>SEO Squad</b>
@@ -85,6 +90,8 @@
       </div>`);
     document.getElementById("mClassic").onclick = () => { Sfx.tick(); this.classicSetup(); };
     document.getElementById("mMap").onclick = () => { Sfx.tick(); this.mSetup(); };
+    const wBtn = document.getElementById("mWriter");
+    if (wBtn) wBtn.onclick = () => { Sfx.tick(); this.wSetup(); };
     const seoBtn = document.getElementById("mSeo");
     if (seoBtn) seoBtn.onclick = () => { Sfx.tick(); this.seoSetup(); };
     document.getElementById("back").onclick = () => { history.replaceState(null, "", location.pathname); location.href = location.pathname; };

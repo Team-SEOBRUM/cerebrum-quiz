@@ -23,6 +23,9 @@ Saat klik **Jadi Host**, pilih salah satu:
     ❄️ Freeze (lawan tidak bisa jawab soal berikutnya) · 💣 Bom (lawan mundur 2) · 🚀 Roket (maju 3) ·
     🛡️ Perisai (tahan 1 serangan) · 💡 Bocoran (hapus 2 jawaban salah).
 
+- **✍️ Duel Penulis** — quiz penulisan artikel (34 soal di `writer.js`, pilih 10/15/20 soal) dengan skill.
+  Skill didapat dari 3x benar beruntun atau benar ⭐ Soal Bintang (tiap soal ke-5); tas maks 3:
+  ✌️ Poin Ganda · ✂️ Hapus 2 · 🧱 Writer's Block (lawan tak bisa jawab soal berikutnya) · 🧲 Magnet Poin (curi 300) · 🛡️ Perisai.
 - **🔎 SEO Squad** — quiz bergambar khusus Team SEO. 1 game = **45 soal** (3 sesi × 15):
   ✍️ Bikin Artikel · 🧰 Tools SEO · ⚙️ Teknis & Strategi. **Juara 1 tiap sesi dapat 🥭 Mango Sago**;
   pemenang lalu jadi penonton (tidak ikut menjawab) di sesi berikutnya, jadi 1 game selalu punya 3 pemenang berbeda. Poin dihitung per sesi.

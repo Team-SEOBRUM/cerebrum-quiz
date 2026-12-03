@@ -423,7 +423,7 @@
         this.players.set(key, p); this._newKey = key;
         conn.send({ t: "joined", ok: true, name: p.name, av: p.av, score: p.score, started: this.phase !== "lobby" });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
-        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p) }); this.drawAnswered(); }
+        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         return;
       }
       if (msg.t === "avatar") {
@@ -435,7 +435,8 @@
       }
       if (msg.t === "skill") {
         const p = [...this.players.values()].find((x) => x.conn === conn);
-        if (p && this.mUseSkill) this.mUseSkill(p, msg);
+        if (p && (RULES.hooks || {}).skill) (RULES.hooks || {}).skill(this, p, msg);
+        else if (p && this.mUseSkill) this.mUseSkill(p, msg);
         return;
       }
       if (msg.t === "answer") {
@@ -471,7 +472,7 @@
           <button class="btn green" id="nextBtn" disabled>Mulai →</button>
         </div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       this.drawPlayers();
@@ -498,6 +499,7 @@
       Music.stop();
       this.deck = buildSessionDeck(this.perSess); this.nQ = this.deck.length; this.qi = -1; this.lastPrev = null; this.sessWinners = [];
       for (const p of this.players.values()) { p.score = 0; p.streak = 0; p.sess = SESS.map(() => 0); p.move = 0; }
+      (RULES.hooks || {}).start && (RULES.hooks || {}).start(this);
       this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", total: this.deck.length, sessions: SESS.length, per: this.perSess, list: SESS.map((x) => ({ name: x.name, emoji: x.emoji })) }));
       this.sessionIntro(0);
     },
@@ -603,8 +605,9 @@
         <div class="q-progress">Sesi ${s + 1} · Soal ${(this.qi % this.perSess) + 1}/${this.perSess} · Poin ×${SESS[s].mult} · PIN ${this.pin}</div>
         <div class="host-actions"><button class="btn white" id="nextBtn">Lewati ⏭</button></div>`);
       document.getElementById("nextBtn").onclick = () => this.reveal();
+      if ((RULES.hooks || {}).question) (RULES.hooks || {}).question(this, q);
       this.drawAnswered();
-      this.onlinePlayers().forEach((p) => this.send(p, { ...this.questionMsg(), spectator: this.isPrevWinner(p) }));
+      this.onlinePlayers().forEach((p) => this.send(p, { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, q) : {}) }));
       Sfx.go();
       this.stopTimer = readThenCountdown(READ_SECS, this.time, (r) => {
         const t = document.getElementById("timer"); if (!t) return;
@@ -650,9 +653,13 @@
         if (ans) counts[ans.choice]++;
         if (ans && ans.choice === q.c) {
           p.streak++;
-          const pts = Math.round((calcPoints(ans.elapsed, this.time) + Math.min(p.streak - 1, 5) * 100) * mult);
+          let pts = Math.round((calcPoints(ans.elapsed, this.time) + Math.min(p.streak - 1, 5) * 100) * mult);
+          if ((RULES.hooks || {}).score) pts = (RULES.hooks || {}).score(this, p, pts, q);
           p.score += pts; p.sess[s] += pts; gained.set(p.key, pts);
-        } else p.streak = 0;
+        } else {
+          if (!((RULES.hooks || {}).keepStreak && (RULES.hooks || {}).keepStreak(this, p))) p.streak = 0;
+          if ((RULES.hooks || {}).miss) (RULES.hooks || {}).miss(this, p, q);
+        }
       }
       const { sorted, rank } = this.rankOf();
       for (const p of this.players.values()) {
@@ -667,6 +674,7 @@
           behind: ahead ? { name: ahead.name, gap: ahead.score - p.score } : null,
           chaser: idx === 0 && behindMe ? { name: behindMe.name, gap: p.score - behindMe.score } : null,
           right: q.a[q.c], exp: explainOf(q), board: boardRows(sorted, p, 5), qn: (this.qi % this.perSess) + 1, per: this.perSess,
+          ...((RULES.hooks || {}).resultExtra ? (RULES.hooks || {}).resultExtra(this, p, q) : {}),
         });
       }
       const max = Math.max(1, ...counts);
@@ -720,13 +728,14 @@
           <div class="lb-sub">Sesi ${s + 1} · Soal ${(this.qi % this.perSess) + 1}/${this.perSess} · Poin ×${SESS[s].mult}</div>
           <div class="lb" id="lb">${shown.map(row).join("") || `<p>Belum ada pemain.</p>`}</div>
           ${sorted.length > shown.length ? `<p class="foot">+${sorted.length - shown.length} pemain lainnya — cek HP masing-masing untuk peringkatmu</p>` : ""}
+          ${(RULES.hooks || {}).boardHtml ? (RULES.hooks || {}).boardHtml(this) : ""}
         </div>
-        <div class="host-actions"><button class="btn white" id="nextBtn">${endOfSess ? `Hasil Sesi ${s + 1} 🏁` : "Soal berikutnya ▶"}</button></div>`);
+        <div class="host-actions"><button class="btn ${endOfSess && SESS.length === 1 ? "green" : "white"}" id="nextBtn">${endOfSess ? (SESS.length === 1 ? "Lihat Juara 🏆" : `Hasil Sesi ${s + 1} 🏁`) : "Soal berikutnya ▶"}</button></div>`);
       this.animateLb(prev);
       for (const p of this.players.values()) {
-        this.send(p, { t: "board", s, qn: (this.qi % this.perSess) + 1, per: this.perSess, mult: SESS[s].mult, rank: sorted.indexOf(p) + 1, total: sorted.length, score: p.score, rows: boardRows(sorted, p, 10) });
+        this.send(p, { t: "board", s, qn: (this.qi % this.perSess) + 1, per: this.perSess, mult: SESS[s].mult, rank: sorted.indexOf(p) + 1, total: sorted.length, score: p.score, rows: boardRows(sorted, p, 10), ...((RULES.hooks || {}).boardExtra ? (RULES.hooks || {}).boardExtra(this, p) : {}) });
       }
-      document.getElementById("nextBtn").onclick = () => endOfSess ? this.sessionEnd(s) : this.next();
+      document.getElementById("nextBtn").onclick = () => endOfSess ? (SESS.length === 1 ? this.finish() : this.sessionEnd(s)) : this.next();
     },
     animateLb(prev) {
       const rows = [...document.querySelectorAll("#lb .lb-row")];
@@ -895,7 +904,7 @@
         <div class="center" style="justify-content:flex-start;padding-top:28px">
           <div class="title-pill">${this.mode === "seo" ? "Juara Umum SEO Squad 🔎" : "Juara Umum Cerebrum Quiz"}</div>
           ${this.podiumHtml(sorted, (p) => p.score)}
-          <div class="champs">${champs}</div>
+          ${SESS.length > 1 ? `<div class="champs">${champs}</div>` : ""}
           <div class="row">
             <button class="btn white" id="allBtn">📋 Klasemen akhir</button>
             <button class="btn green" id="againBtn">🔁 Main lagi</button>
@@ -1153,6 +1162,7 @@
           (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {});
         return;
       }
+      if (this.qHook && this.qHook(m)) return;
       const reading = (m.read || 0) > 0;
       render(`
         <div class="p-top"><span>${m.s != null ? `Sesi ${m.s + 1} · ${m.qs + 1}/${m.per} <span class="mult-tag">×${m.mult}</span>` : `${m.qi + 1} / ${m.total}`}</span><span id="pt">${reading ? `📖 ${m.read}` : `⏱ ${m.left}`}</span></div>
@@ -1179,6 +1189,7 @@
       }, (l) => { const el = document.getElementById("pt"); if (el) el.textContent = `⏱ ${l}`; }, () => {
         if (!sent) this.waiting("Waktu habis! ⌛", "Tunggu hasilnya…", "⌛");
       });
+      if (this.qAfter) this.qAfter(m);
     },
     result(m) {
       this.stopTimer && this.stopTimer();
@@ -1195,12 +1206,12 @@
       }
       this.score = m.score;
       const ok = m.correct;
-      const sub = !m.answered ? "Kamu tidak menjawab 😴" : ok ? pick(CHEERS_OK) : pick(CHEERS_BAD);
+      const sub = m.frozen ? "Kamu tidak bisa menjawab soal ini." : !m.answered ? "Kamu tidak menjawab 😴" : ok ? pick(CHEERS_OK) : pick(CHEERS_BAD);
       render(`
         <div class="p-top"><span>${avHtml(this.av)} ${esc(this.name)}</span><span>PIN ${esc(this.pin)}</span></div>
         <div class="result-screen ${ok ? "ok" : "bad"}">
           <div class="res-char">${avHtml(this.av, "xl " + (ok ? "happy" : "sad"))}<span class="res-badge">${ok ? "✅" : "❌"}</span></div>
-          <h2 class="result-title">${ok ? "Benar!" : m.answered ? "Salah" : "Waktu habis"}</h2>
+          <h2 class="result-title">${ok ? "Benar!" : m.frozen ? "Writer's Block 🧱" : m.answered ? "Salah" : "Waktu habis"}</h2>
           <div>${sub}</div>
           ${ok ? `<div class="points-pill">+${m.gained}${m.mult > 1 ? ` <small>(×${m.mult})</small>` : ""}</div>` : ""}
           ${m.streak >= 2 ? `<div>🔥 Beruntun ${m.streak}x!</div>` : ""}
@@ -1213,6 +1224,7 @@
         ${m.board ? `<div class="p-board"><h3>Peringkat${m.s != null ? ` <small>Sesi ${m.s + 1} · Soal ${m.qn}/${m.per}</small>` : ""}</h3>${boardHtml(m.board)}</div>` : ""}
         <div class="p-bottom"><span>${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
       ok ? Sfx.correct() : Sfx.wrong();
+      if (this.rHook) this.rHook(m);
       try { navigator.vibrate && navigator.vibrate(ok ? [60, 40, 60] : 300); } catch {}
     },
     end(m) {
@@ -1255,6 +1267,7 @@
           <p class="foot" style="text-align:center;margin:6px auto 0">Lihat layar host · soal berikutnya segera 🏃</p>
         </div>
         <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name || "")}</span><span class="score-tag">${this.score}</span></div>`);
+      if (this.bHook) this.bHook(m);
     },
     sessionEnd(m) {
       this.stopTimer && this.stopTimer();

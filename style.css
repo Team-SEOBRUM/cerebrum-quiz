@@ -693,3 +693,17 @@ body.space .explain { background: rgba(14, 16, 52, .88); border-color: rgba(120,
 .readbar.spect { background: #ffb703; color: var(--ink); animation: none; }
 .player-chip .avt.chr { font-size: 2.3em; margin: 0 .1em 0 0; }
 .player-chip { padding: 6px 16px 6px 8px; }
+
+/* ===== Duel Penulis ===== */
+.mode-card.writer { border-color: #ff9f43; }
+.mode-card.writer .mode-tag { background: #ff9f43; color: var(--ink); }
+.wtags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 0 12px 4px; }
+.wtag { padding: 5px 10px; font-weight: 800; font-size: 13px; }
+.wtag.star { background: #ffc83d; color: var(--ink); }
+.wtag.dbl { background: var(--accent); color: var(--ink); }
+.wtag.cut { background: #3a8bff; color: #fff; }
+.wbox { display: flex; flex-direction: column; gap: 6px; padding: 6px 0 4px; }
+.wbox .earned { margin: 0 12px; }
+.wblock { background: linear-gradient(180deg, #3a2410, var(--bg)); }
+.wfeed-wrap { width: 100%; max-width: 780px; padding: 0 16px; display: flex; flex-direction: column; gap: 6px; }
+.modes { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
