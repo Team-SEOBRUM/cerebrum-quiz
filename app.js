@@ -41,6 +41,18 @@
     const acc = a.x ? ACCS.find((c) => c.e === a.x) : null;
     return `<span class="avt ${cls}" style="--avb:${AV_COLORS[a.b]}"><span class="avbg"></span><span class="ave">${esc(a.e)}</span>${acc ? `<span class="avx ${acc.p}">${acc.e}</span>` : ""}</span>`;
   }
+  // Animasi skill layar penuh: ikon besar + teks, dengan suara. kind menentukan gaya animasi.
+  function fx({ icon = "✨", title = "", sub = "", kind = "buff", ms = 1900 } = {}) {
+    let el = document.getElementById("fx");
+    if (!el) { el = document.createElement("div"); el.id = "fx"; document.body.appendChild(el); }
+    el.className = "fx fx-" + kind;
+    el.innerHTML = `<div class="fx-burst"></div><div class="fx-icon">${icon}</div><div class="fx-title">${esc(title)}</div>${sub ? `<div class="fx-sub">${esc(sub)}</div>` : ""}
+      ${kind === "freeze" ? `<div class="fx-frost"></div>` : ""}${kind === "ink" ? `<div class="fx-ink"></div>` : ""}${kind === "magnet" || kind === "robin" ? `<div class="fx-coins">${"🪙".repeat(6).split("").filter(Boolean).map((c, i) => `<span style="--i:${i}">🪙</span>`).join("")}</div>` : ""}`;
+    void el.offsetWidth; el.classList.add("show");
+    Sfx.skill(kind);
+    if (["bomb", "blackhole", "block"].includes(kind)) { document.body.classList.remove("shake"); void document.body.offsetWidth; document.body.classList.add("shake"); setTimeout(() => document.body.classList.remove("shake"), 700); }
+    clearTimeout(fx._t); fx._t = setTimeout(() => el.classList.remove("show"), ms);
+  }
   // Reaksi karakter (melambai/senang/sedih) pada elemen yang berisi .avt
   function react(el, kind = "wave", ms = 1800) {
     const a = el && (el.classList && el.classList.contains("avt") ? el : el.querySelector(".avt")); if (!a) return;
@@ -71,7 +83,11 @@
   const MEDALS = ["🥇", "🥈", "🥉"];
 
   const $app = document.getElementById("app");
-  const render = (html) => { $app.innerHTML = html; window.scrollTo(0, 0); document.body.classList.toggle("on-lobby", !!document.getElementById("pinBig")); };
+  const render = (html) => {
+    $app.innerHTML = html; window.scrollTo(0, 0);
+    document.body.classList.toggle("on-lobby", !!document.getElementById("pinBig"));
+    if (!$app.querySelector(".q-head, .p-q")) delete document.body.dataset.qbg;
+  };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -137,6 +153,14 @@
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
   }
+  // nada yang meluncur naik/turun (untuk efek skill)
+  function sweep(f1, f2, dur = .4, type = "sawtooth", when = 0, vol = .07) {
+    if (muted) return; const a = audio(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when;
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }
   const Sfx = {
     join() { tone(660, .08, "triangle"); tone(990, .12, "triangle", .08); },
     tick() { tone(880, .05, "square", 0, .04); },
@@ -149,6 +173,15 @@
     // hitung mundur 5 detik terakhir: "tut" pendek tiap detik, lalu "tuuut" panjang saat waktu habis
     beep() { tone(880, .14, "square", 0, .11); },
     beepLong() { tone(880, .7, "square", 0, .12); tone(440, .7, "square", 0, .05); },
+    // efek suara skill
+    whoosh() { sweep(300, 1400, .35, "triangle", 0, .08); },
+    zap() { sweep(1800, 200, .35, "sawtooth", 0, .07); sweep(900, 120, .4, "square", .05, .04); },
+    boom() { sweep(220, 40, .6, "sawtooth", 0, .12); sweep(120, 30, .7, "square", .05, .08); },
+    freeze() { [1568, 1319, 1175, 988, 880].forEach((f, i) => tone(f, .18, "sine", i * .06, .07)); },
+    sparkle() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .14, "triangle", i * .07, .07)); },
+    coins() { [988, 1319, 988, 1319, 1568].forEach((f, i) => tone(f, .09, "square", i * .07, .05)); },
+    splat() { sweep(500, 80, .3, "square", 0, .08); tone(90, .25, "sawtooth", .12, .06); },
+    skill(kind) { (this[{ block: "zap", freeze: "freeze", bomb: "boom", blackhole: "boom", magnet: "coins", robin: "coins", ink: "splat", swap: "whoosh", launch: "whoosh", shield: "sparkle", blocked: "sparkle", buff: "sparkle" }[kind] || "sparkle"] || this.sparkle).call(this); },
     countdownTick(left) { if (left <= 5 && left > 0) this.beep(); else if (left === 0) this.beepLong(); },
   };
   // Musik lobby sederhana (looping arpeggio)
@@ -253,6 +286,32 @@
       ${text ? `<div class="ex-text"><span>💡 Penjelasan</span>${esc(text)}</div>` : ""}
     </div>`;
 
+  // Stiker "meme" orisinal (emoji + caption gaya meme) — dipilih dari teks soal, jadi host & HP sama
+  const MEMES = [
+    ["🧠💨", "OTAK:", "LOADING…"], ["😎☕", "SANTAI", "PASTI BISA"], ["🤯", "BACA SOALNYA", "OTAK LANGSUNG MELEDAK"],
+    ["🐢⏱️", "JAWABNYA", "PELAN-PELAN AJA… EH WAKTUNYA!"], ["🕵️‍♂️", "MENCARI", "JAWABAN YANG BENAR"], ["🙏✨", "YA ALLAH", "SEMOGA BENAR"],
+    ["😤📚", "BELAJAR SEMALAM", "DEMI SOAL INI"], ["🤔💭", "HMM…", "KAYAKNYA YANG ITU"], ["🐱‍💻", "KUCING AJA", "BISA JAWAB INI"],
+    ["🎯", "FOKUS!", "JANGAN TERKECOH"], ["🍜😋", "MIKIR DULU", "BARU MAKAN"], ["🚀🔥", "GAS TERUS", "JANGAN KASIH KENDOR"],
+    ["😱", "WAKTU TINGGAL", "SEDIKIT LAGI!"], ["🦉🤓", "MODE", "PROFESOR AKTIF"], ["🫠", "SOAL INI", "BIKIN MELELEH"],
+    ["💪😼", "SEMUDAH ITU?", "YAKIN NIH?"], ["🐸☕", "TENANG", "MINUM TEH DULU"], ["🧐🔍", "CEK LAGI", "BARIS PER BARIS"],
+    ["🏃‍♂️💨", "YANG CEPAT", "YANG DAPAT POIN"], ["🤝🍀", "PERCAYA", "SAMA FEELING PERTAMA"],
+  ];
+  const hashStr = (t) => { let h = 7; for (const ch of String(t || "")) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+  const memeHtml = (text, size = "") => {
+    const [e, top, bot] = MEMES[hashStr(text) % MEMES.length];
+    return `<div class="meme ${size}" aria-hidden="true"><span class="mm-t">${top}</span><span class="mm-e">${e}</span><span class="mm-b">${bot}</span></div>`;
+  };
+  const QBG = 8;
+  const setQbg = (qi) => { document.body.dataset.qbg = String(((+qi || 0) % QBG + QBG) % QBG); };
+  const qnoHtml = (n, tot) => `<div class="qno">SOAL <b>${n}</b>${tot ? ` / ${tot}` : ""}</div>`;
+  // Host: pil nomor soal + stiker meme + latar soal
+  function hostQDecor(qi, n, tot, text) {
+    setQbg(qi);
+    const head = document.querySelector(".q-head"); if (head && !document.querySelector(".qno")) head.insertAdjacentHTML("beforebegin", qnoHtml(n, tot));
+    const brain = document.querySelector(".q-mid .q-brain"); if (brain) brain.outerHTML = memeHtml(text);
+    else { const img = document.querySelector(".q-mid .q-img"); if (img && !document.querySelector(".q-mid .meme")) img.insertAdjacentHTML("afterend", memeHtml(text, "sm")); }
+  }
+
   function answerButtons(q, { clickable = false, cls = "answers" } = {}) {
     return `<div class="${cls}${q.a.length === 2 ? " two" : ""}">${q.a.map((opt, i) =>
       `<${clickable ? "button" : "div"} class="ans c${i}" data-i="${i}">
@@ -284,7 +343,7 @@
   //  HOME
   // =========================================================
   function home(prefillPin = "") {
-    Music.stop();
+    Music.stop(); document.getElementById("lbFab")?.remove();
     render(`
       <div class="center">
         <img class="brand" src="assets/seobrum-logo.png" alt="SEOBRUM" />
@@ -409,7 +468,16 @@
       conn.on("close", () => this.onClose(conn));
       conn.on("error", () => this.onClose(conn));
     },
-    send(p, msg) { try { if (p.conn && p.conn.open) p.conn.send(msg); } catch {} },
+    send(p, msg) {
+      if (msg && msg.t === "question" && Array.isArray(msg.a) && msg.qi === this.qi) msg = this.permQ(p, msg);
+      try { if (p.conn && p.conn.open) p.conn.send(msg); } catch {}
+    },
+    // Urutan pilihan A/B/C/D diacak berbeda untuk setiap peserta (tetap sama kalau soal dikirim ulang)
+    permQ(p, msg) {
+      if (p._permQi !== this.qi || !p._perm || p._perm.length !== msg.a.length) { p._perm = shuffle(msg.a.map((_, i) => i)); p._permQi = this.qi; }
+      const P = p._perm;
+      return { ...msg, a: P.map((i) => msg.a[i]), hide: (msg.hide || []).map((o) => P.indexOf(o)).filter((i) => i >= 0) };
+    },
     onClose(conn) {
       for (const p of this.players.values()) {
         if (p.conn === conn) {
@@ -463,7 +531,8 @@
       if (msg.t === "answer") {
         const p = [...this.players.values()].find((x) => x.conn === conn);
         if (!p || p.frozen || this.phase !== "question" || msg.qi !== this.qi || this.answers.has(p.key)) return;
-        const choice = +msg.choice;
+        let choice = +msg.choice;
+        if (p._permQi === this.qi && p._perm) choice = p._perm[choice]; // kembalikan ke urutan asli
         if (!(choice >= 0 && choice < this.deck[this.qi].a.length)) return;
         if (Date.now() < this.qStart - 300) return; // masih waktu baca
         if (this.isPrevWinner && this.isPrevWinner(p)) return; // pemenang sesi sebelumnya = penonton
@@ -626,6 +695,7 @@
         <div class="q-progress">Sesi ${s + 1} · Soal ${(this.qi % this.perSess) + 1}/${this.perSess} · Poin ×${SESS[s].mult} · PIN ${this.pin}</div>
         <div class="host-actions"><button class="btn white" id="nextBtn">Lewati ⏭</button></div>`);
       document.getElementById("nextBtn").onclick = () => this.reveal();
+      hostQDecor(this.qi, (this.qi % this.perSess) + 1, this.perSess, q.q);
       if ((RULES.hooks || {}).question) (RULES.hooks || {}).question(this, q);
       this.drawAnswered();
       this.onlinePlayers().forEach((p) => this.send(p, { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, q) : {}) }));
@@ -1062,8 +1132,11 @@
           + sec("Warna rambut / topi", sw("hc", C.P.hairc)),
         badan: () => sec("Baju", `<div class="copts">${C.P.outfit.map((o, i) => opt("ot", i, o.n, mini({ ot: i }, true))).join("")}</div>`)
           + sec("Warna baju", sw("oc", C.P.outc))
-          + sec("Pegang", `<div class="copts items">${C.P.item.map((it, i) => opt("it", i, it.n, `<span class="cemo">${it.id || "✕"}</span>`)).join("")}</div>`),
-        unik: () => sec("Karakter unik", `<div class="copts presets">${C.PRESETS.map((x, i) => `<button type="button" class="copt preset" data-p="${i}"><span class="cmini">${C.svg(x.a, true)}</span><span>${esc(x.n)}</span></button>`).join("")}</div>`)
+          + sec("Pegang", `<div class="copts items">${C.P.item.map((it, i) => opt("it", i, it.n, `<span class="cemo">${it.id || "✕"}</span>`)).join("")}</div>`)
+          + sec("Punggung (jubah, sayap, jetpack)", `<div class="copts">${C.P.back.map((x, i) => opt("bk", i, x.n, mini({ bk: i }, true))).join("")}</div>`)
+          + sec("Warna jubah", sw("kc", C.P.outc)),
+        unik: () => [["pahlawan", "🦸 Pahlawan super"], ["cewek", "👩 Perempuan"], ["balok", "🧱 Mainan balok"], ["lain", "✨ Lainnya"]].map(([cat, title]) =>
+          sec(title, `<div class="copts presets">${C.PRESETS.map((x, i) => x.cat === cat ? `<button type="button" class="copt preset" data-p="${i}"><span class="cmini">${C.svg(x.a, true)}</span><span>${esc(x.n)}</span></button>` : "").join("")}</div>`)).join("")
           + `<p class="muted" style="margin:6px 0 0">Pilih karakter unik, lalu ubah lagi detailnya di tab Kepala & Badan.</p>`,
         latar: () => sec("Warna latar", sw("b", AV_COLORS)),
       };
@@ -1132,7 +1205,44 @@
       if (!msg || typeof msg !== "object") return;
       const song = { joined: "lobby", lobby: "lobby", getready: "quiz", session: "quiz", question: "quiz", clue: "quiz", end: "end" }[msg.t];
       if (song && !(msg.t === "joined" && !msg.ok)) { Music.gain = .55; Music.start(song); }
-      if (this.mOnMsg && this.mOnMsg(msg)) return;
+      if (Array.isArray(msg.rows) || Array.isArray(msg.board)) { this.lbRows = msg.rows || msg.board; this.lbQ = msg.qn ? `Soal ${msg.qn}/${msg.per || msg.nq || "?"}` : ""; }
+      if (msg.t === "joined" && msg.ok) this.lbFab();
+      if (msg.t === "lobby") this.lbRows = null;
+      if (this.mOnMsg && this.mOnMsg(msg)) { this.afterMsg(msg); return; }
+      this.onMsgCore(msg); this.afterMsg(msg);
+    },
+    afterMsg(msg) {
+      if (msg.t === "question" && document.querySelector(".p-q, .p-top")) {
+        setQbg(msg.qi);
+        if (!document.querySelector(".qno")) {
+          const n = msg.qs != null ? msg.qs + 1 : msg.qi + 1, tot = msg.per || msg.total;
+          const row = `<div class="qno-row">${qnoHtml(n, tot)}${memeHtml(msg.q, "sm")}</div>`;
+          const q = document.querySelector(".p-q"), top = document.querySelector(".p-top");
+          if (q) q.insertAdjacentHTML("beforebegin", row); else if (top) top.insertAdjacentHTML("afterend", row);
+        }
+      }
+      const fab = document.getElementById("lbFab"); if (fab) fab.classList.toggle("has", !!(this.lbRows && this.lbRows.length));
+    },
+    // Tombol 🏆 melayang: peserta bisa membuka papan peringkat kapan saja
+    lbFab() {
+      if (document.getElementById("lbFab")) return;
+      const b = document.createElement("button"); b.id = "lbFab"; b.className = "lb-fab"; b.innerHTML = "🏆<small>Peringkat</small>";
+      b.onclick = () => this.lbOpen(); document.body.appendChild(b);
+    },
+    lbOpen() {
+      const rows = this.lbRows || [];
+      const old = document.getElementById("lbSheet"); if (old) { old.remove(); return; }
+      const ov = document.createElement("div"); ov.className = "picker"; ov.id = "lbSheet";
+      const isMap = rows.length && rows[0].pos != null && rows[0].sc == null;
+      const list = !rows.length ? `<p class="muted" style="text-align:center">Peringkat muncul setelah soal pertama selesai 😉</p>`
+        : isMap ? `<div class="lb">${rows.map((r, i) => `<div class="lb-row${r.n === this.name ? " me" : ""}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}${r.n === this.name ? " · kamu" : ""}</span><span class="mv same">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}</span><span class="lb-right"><span class="lb-score">${r.pos}</span><small class="lb-gap">petak</small></span></div>`).join("")}</div>`
+        : boardHtml(rows);
+      ov.innerHTML = `<div class="picker-card"><h3>🏆 Papan Peringkat ${this.lbQ ? `<small>${esc(this.lbQ)}</small>` : ""}</h3>${list}<button class="btn ghost" id="lbClose">Tutup</button></div>`;
+      document.body.appendChild(ov); Sfx.tick();
+      ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+      document.getElementById("lbClose").onclick = () => ov.remove();
+    },
+    onMsgCore(msg) {
       switch (msg.t) {
         case "joined":
           if (!msg.ok) { toast(msg.err || "Gagal masuk"); this.nickname(); return; }
@@ -1167,7 +1277,7 @@
         case "lobby": this._ended = false; this.score = 0; this.waiting("Main lagi! 🔁", "Tunggu host memulai game baru.", avHtml(this.av, "xl"), true); break;
         case "avatarOk": this.av = cleanAv(msg.av); break;
         case "kicked":
-          this._kicked = true; keep.del("cq-name-" + this.pin);
+          this._kicked = true; document.getElementById("lbFab")?.remove(); keep.del("cq-name-" + this.pin);
           render(`<div class="center"><div class="big-emoji">👋</div><h2>Kamu dikeluarkan dari room</h2><button class="btn white" onclick="location.href=location.pathname">Ke beranda</button></div>`);
           break;
       }
@@ -1412,7 +1522,7 @@
   };
 
   // Dipakai mode Balapan Peta (map.js)
-  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, react };
+  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

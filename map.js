@@ -9,7 +9,7 @@
   "use strict";
   const C = window.CQ;
   if (!C) return;
-  const { Host, Player, render, esc, avHtml, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, calcPoints, MEDALS, READ_SECS, readThenCountdown, explainOf, explainHtml } = C;
+  const { Host, Player, render, esc, avHtml, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, calcPoints, MEDALS, READ_SECS, readThenCountdown, explainOf, explainHtml, fx, hostQDecor } = C;
 
   const GOAL = 40;      // petak tujuan (30 soal: pemain dominan butuh ±20 soal)
   const NQ = 30;        // jumlah soal
@@ -19,11 +19,14 @@
   const CLUE_SECS = 6;
 
   const SKILLS = {
-    freeze: { icon: "❄️", name: "Freeze", desc: "Lawan tidak bisa menjawab soal berikutnya", target: true, w: 25 },
-    bomb: { icon: "💣", name: "Bom", desc: "Lawan mundur 2 petak", target: true, w: 25 },
-    rocket: { icon: "🚀", name: "Roket", desc: "Kamu maju 3 petak", target: false, w: 20 },
-    shield: { icon: "🛡️", name: "Perisai", desc: "Menahan 1 serangan Freeze/Bom", target: false, w: 15 },
-    clue: { icon: "💡", name: "Bocoran", desc: "Hapus 2 jawaban salah di soal berikutnya", target: false, w: 15 },
+    freeze: { icon: "❄️", name: "Freeze", desc: "Lawan tidak bisa menjawab soal berikutnya", target: true, w: 20 },
+    bomb: { icon: "💣", name: "Bom", desc: "Lawan mundur 2 petak", target: true, w: 20 },
+    hole: { icon: "🕳️", name: "Lubang Hitam", desc: "Lawan tersedot mundur 4 petak", target: true, w: 8 },
+    swap: { icon: "🌀", name: "Tukar Posisi", desc: "Tukar posisimu dengan lawan", target: true, w: 7 },
+    rocket: { icon: "🚀", name: "Roket", desc: "Kamu maju 3 petak", target: false, w: 15 },
+    star: { icon: "⭐", name: "Bintang Jatuh", desc: "Maju 2 petak + dapat Perisai", target: false, w: 8 },
+    shield: { icon: "🛡️", name: "Perisai", desc: "Menahan 1 serangan lawan", target: false, w: 12 },
+    clue: { icon: "💡", name: "Bocoran", desc: "Hapus 2 jawaban salah di soal berikutnya", target: false, w: 12 },
   };
   const randSkill = () => {
     let r = Math.random() * Object.values(SKILLS).reduce((a, s) => a + s.w, 0);
@@ -127,7 +130,7 @@
   Host.mRows = function () {
     return [...this.players.values()].map(ensure)
       .sort((a, b) => (b === this.winner) - (a === this.winner) || b.pos - a.pos || b.score - a.score)
-      .map((p) => ({ k: p.key, n: p.name, av: p.av, pos: p.pos, inv: p.inv.length, sh: p.shield, fz: p.frozenNext, on: p.online }));
+      .map((p) => ({ k: p.key, n: p.name, av: p.av, pos: p.pos, inv: p.inv.slice(), sh: p.shield, fz: p.frozenNext, on: p.online }));
   };
 
   Host.mStart = function () {
@@ -222,6 +225,7 @@
       <div class="q-progress">🗺️ Soal ${this.qi + 1}/${this.deck.length}${q.hots ? " · HOTS +2 petak" : ""} · PIN ${this.pin}</div>
       <div class="host-actions"><button class="btn white" id="nextBtn">Lewati ⏭</button></div>`);
     document.getElementById("nextBtn").onclick = () => this.mReveal();
+    hostQDecor(this.qi, this.qi + 1, this.deck.length, q.q);
     this.drawAnswered();
     this.onlinePlayers().forEach((p) => this.send(p, this.mQuestionMsg(p)));
     Sfx.go();
@@ -359,7 +363,7 @@
             <h3>Posisi</h3>
             <div class="mrank">${rows.slice(0, 10).map((r, i) => `
               <div class="mrow${i === 0 ? " lead" : ""}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}</span>
-                <span class="mst">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}${r.inv ? `<small>🎒${r.inv}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
+                <span class="mst">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}${(r.inv || []).length ? `<small>${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
               ${rows.length > 10 ? `<div class="muted" style="text-align:center">+${rows.length - 10} pemain lain</div>` : ""}
             </div>
             <h3>Kejadian</h3>
@@ -383,32 +387,41 @@
     let t = null;
     if (sk.target) { t = this.players.get(String(msg.target || "")); if (!t || t === p) return; ensure(t); }
     p.inv.splice(i, 1);
-    let text;
-    if (k === "freeze" || k === "bomb") {
+    let text, kind = "buff";
+    const finishCheck = (x) => { if (x.pos >= GOAL && !this.winner) { this.winner = x; text += " 🏁 FINISH!"; } };
+    if (sk.target) {
       if (t.shield) {
-        t.shield = false;
+        t.shield = false; kind = "blocked";
         text = `🛡️ Perisai ${t.name} menahan ${sk.icon} ${sk.name} dari ${p.name}!`;
         this.send(t, { t: "hit", kind: "blocked", by: p.name, skill: k });
       } else if (k === "freeze") {
-        t.frozenNext = true;
+        t.frozenNext = true; kind = "freeze";
         text = `❄️ ${p.name} membekukan ${t.name}! Tidak bisa menjawab soal berikutnya.`;
         this.send(t, { t: "hit", kind: "freeze", by: p.name });
-      } else {
-        t.prevPos = t.pos; t.pos = Math.max(0, t.pos - 2);
-        text = `💣 ${p.name} mengebom ${t.name}! Mundur 2 petak → petak ${t.pos}.`;
-        this.send(t, { t: "hit", kind: "bomb", by: p.name, pos: t.pos });
+      } else if (k === "bomb" || k === "hole") {
+        const back = k === "bomb" ? 2 : 4; kind = k === "bomb" ? "bomb" : "blackhole";
+        t.prevPos = t.pos; t.pos = Math.max(0, t.pos - back);
+        text = k === "bomb" ? `💣 ${p.name} mengebom ${t.name}! Mundur 2 petak → petak ${t.pos}.` : `🕳️ ${p.name} menyedot ${t.name} ke Lubang Hitam! Mundur 4 petak → petak ${t.pos}.`;
+        this.send(t, { t: "hit", kind, by: p.name, pos: t.pos, back });
+      } else if (k === "swap") {
+        kind = "swap"; p.prevPos = p.pos; t.prevPos = t.pos; [p.pos, t.pos] = [t.pos, p.pos];
+        text = `🌀 ${p.name} bertukar posisi dengan ${t.name}! (${p.name} → petak ${p.pos}, ${t.name} → petak ${t.pos})`;
+        this.send(t, { t: "hit", kind: "swap", by: p.name, pos: t.pos });
+        finishCheck(p);
       }
     } else if (k === "rocket") {
       p.prevPos = p.pos; p.pos = Math.min(GOAL, p.pos + 3);
-      text = `🚀 ${p.name} pakai Roket! Maju 3 petak → petak ${p.pos}.`;
-      if (p.pos >= GOAL && !this.winner) { this.winner = p; text += " 🏁 FINISH!"; }
+      text = `🚀 ${p.name} pakai Roket! Maju 3 petak → petak ${p.pos}.`; finishCheck(p);
+    } else if (k === "star") {
+      p.prevPos = p.pos; p.pos = Math.min(GOAL, p.pos + 2); p.shield = true;
+      text = `⭐ ${p.name} menangkap Bintang Jatuh! Maju 2 petak + Perisai.`; finishCheck(p);
     } else if (k === "shield") {
-      p.shield = true; text = `🛡️ ${p.name} memasang Perisai.`;
+      p.shield = true; kind = "shield"; text = `🛡️ ${p.name} memasang Perisai.`;
     } else {
       p.clueNext = true; text = `💡 ${p.name} menyiapkan Bocoran untuk soal berikutnya.`;
     }
-    this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, used: k });
-    Sfx.join();
+    fx({ icon: sk.icon, title: t ? `${p.name} ➜ ${t.name}` : p.name, sub: `${sk.icon} ${sk.name}${kind === "blocked" ? " — ditahan Perisai!" : ""}`, kind });
+    this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, used: k, target: t ? t.name : null, blocked: kind === "blocked" });
     this.mFeed(text, true);
     if (this.phase === "board") this.mBoard();
     else { const rows = this.mRows(); for (const x of this.players.values()) this.send(x, { t: "mrows", rows, pos: x.pos }); }
@@ -491,18 +504,21 @@
       }
       case "inv":
         this.inv = m.inv || []; this.pos = m.pos; this.shield = m.shield; this.clueNext = m.clueNext;
-        if (m.used && SKILLS[m.used]) toast(`${SKILLS[m.used].icon} ${SKILLS[m.used].name} dipakai!`);
+        if (m.used && SKILLS[m.used]) { const s = SKILLS[m.used]; fx({ icon: s.icon, title: m.target ? `${s.name} ➜ ${m.target}` : `${s.name} aktif!`, sub: m.blocked ? "Ditahan Perisai lawan 🛡️" : m.target ? "Terkirim!" : "", kind: m.target ? (m.blocked ? "blocked" : "launch") : "buff", ms: 1500 }); }
         this.mRefreshInv(); return true;
       case "hit": {
-        const by = esc(m.by || "Lawan");
-        const txt = m.kind === "freeze" ? `❄️ Kamu dibekukan ${by}! Tidak bisa menjawab soal berikutnya.`
-          : m.kind === "bomb" ? `💣 Kamu kena bom ${by}! Mundur ke petak ${m.pos}.`
-          : `🛡️ Perisaimu menahan serangan ${by}!`;
+        const by = m.by || "Lawan";
+        const T = {
+          freeze: ["❄️", "Kamu dibekukan!", `${by} membekukanmu — tidak bisa menjawab soal berikutnya`, "freeze"],
+          bomb: ["💣", "BOOM! Mundur 2 petak", `Bom dari ${by} — sekarang di petak ${m.pos}`, "bomb"],
+          blackhole: ["🕳️", "Tersedot Lubang Hitam!", `${by} membuatmu mundur 4 petak → petak ${m.pos}`, "blackhole"],
+          swap: ["🌀", "Posisi ditukar!", `${by} bertukar tempat denganmu → petak ${m.pos}`, "swap"],
+          blocked: ["🛡️", "Serangan ditahan!", `Perisaimu menahan serangan ${by}`, "blocked"],
+        }[m.kind] || ["⚡", "Kena serangan!", by, "bomb"];
         if (m.pos != null) this.pos = m.pos;
         if (m.kind === "blocked") this.shield = false;
-        toast(txt, 4000);
-        m.kind === "blocked" ? Sfx.correct() : Sfx.wrong();
-        try { navigator.vibrate && navigator.vibrate([200, 80, 200]); } catch {}
+        fx({ icon: T[0], title: T[1], sub: T[2], kind: T[3], ms: 2300 });
+        try { navigator.vibrate && navigator.vibrate(m.kind === "blocked" ? 60 : [200, 80, 200]); } catch {}
         return true;
       }
       case "end":
@@ -570,7 +586,7 @@
   };
 
   // ----- Peta mini di HP: lihat posisi semua pemain & ketuk lawan untuk menyerang -----
-  const ATTACKS = ["freeze", "bomb"];
+  const ATTACKS = ["freeze", "bomb", "hole", "swap"];
   Player.mHasAttack = function () { return (this.inv || []).some((k) => ATTACKS.includes(k)); };
   Player.mMapHtml = function () {
     const rows = this.mrows || [];
@@ -589,7 +605,7 @@
       </button>`;
     }
     return `<div class="pmap-wrap" id="pmap">
-      <h3>🗺️ Peta <small>${armed ? "Ketuk lawan untuk menyerang ⚔️" : "Dapatkan ❄️/💣 untuk menyerang"}</small></h3>
+      <h3>🗺️ Peta <small>${armed ? "Ketuk lawan untuk menyerang ⚔️" : "Dapatkan ❄️/💣/🕳️/🌀 untuk menyerang"}</small></h3>
       <div class="pmap" style="grid-template-columns:repeat(${COLS},1fr)">${html}</div>
     </div>`;
   };
@@ -611,11 +627,11 @@
     ov.innerHTML = `<div class="picker-card">
         <h3>⚔️ Serang lawan</h3>
         ${weapons.length ? `<p class="muted">Pilih senjata untuk menyerang. ${targets.some((r) => r.sh) ? "🛡️ = lawan punya perisai (seranganmu akan tertahan)." : ""}</p>`
-          : `<p class="muted">Kamu belum punya senjata serang. Dapatkan ❄️ Freeze / 💣 Bom dari 3x benar beruntun atau benar soal HOTS.</p>`}
+          : `<p class="muted">Kamu belum punya senjata serang. Dapatkan senjata serang (❄️ 💣 🕳️ 🌀) dari 3x benar beruntun atau benar soal HOTS.</p>`}
         <div class="picker-list">${targets.map((r) => `
           <div class="atk">
-            <div class="atk-who">${avHtml(r.av)} <span class="pkn">${esc(r.n)}</span><small>${r.sh ? "🛡️ " : ""}${r.fz ? "❄️ " : ""}Petak ${r.pos}</small></div>
-            <div class="atk-btns">${weapons.map((w) => `<button class="btn ${w.k === "bomb" ? "accent" : "white"} atk-go" data-k="${esc(r.k)}" data-i="${w.i}" data-w="${w.k}">${SKILLS[w.k].icon} ${SKILLS[w.k].name}</button>`).join("") || `<span class="muted">—</span>`}</div>
+            <div class="atk-who">${avHtml(r.av)} <span class="pkn">${esc(r.n)}</span><small>${r.sh ? "🛡️ " : ""}${r.fz ? "❄️ " : ""}Petak ${r.pos}${(r.inv || []).length ? ` · 🎒 ${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}` : ""}</small></div>
+            <div class="atk-btns">${weapons.map((w) => `<button class="btn ${w.k === "bomb" || w.k === "hole" ? "accent" : "white"} atk-go" data-k="${esc(r.k)}" data-i="${w.i}" data-w="${w.k}">${SKILLS[w.k].icon} ${SKILLS[w.k].name}</button>`).join("") || `<span class="muted">—</span>`}</div>
           </div>`).join("")}
         </div>
         <button class="btn ghost" id="pkCancel">Tutup</button>
@@ -662,7 +678,7 @@
     ov.className = "picker"; ov.id = "picker";
     ov.innerHTML = `<div class="picker-card">
         <h3>${s.icon} ${s.name}: pilih target</h3><p class="muted">${s.desc}</p>
-        <div class="picker-list">${others.map((r) => `<button class="pk" data-k="${esc(r.k)}">${avHtml(r.av)} <span class="pkn">${esc(r.n)}</span><small>${r.sh ? "🛡️ " : ""}Petak ${r.pos}</small></button>`).join("")}</div>
+        <div class="picker-list">${others.map((r) => `<button class="pk" data-k="${esc(r.k)}">${avHtml(r.av)} <span class="pkn">${esc(r.n)}</span><small>${r.sh ? "🛡️ " : ""}Petak ${r.pos}${(r.inv || []).length ? ` · 🎒 ${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}` : ""}</small></button>`).join("")}</div>
         <button class="btn ghost" id="pkCancel">Batal</button>
       </div>`;
     document.body.appendChild(ov);
@@ -687,7 +703,7 @@
     if (me >= 5) show.push(rows[me]);
     return `<div class="lb">${show.map((r) => {
       const i = rows.indexOf(r);
-      return `<div class="lb-row${r.n === this.name ? " me" : ""}"${r.n === this.name ? "" : ` data-k="${esc(r.k)}" role="button"`}><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}${r.n === this.name ? " · kamu" : ""}</span><span class="mv same">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}</span><span class="lb-right"><span class="lb-score">${r.pos}</span><small class="lb-gap">petak</small></span></div>`;
+      return `<div class="lb-row${r.n === this.name ? " me" : ""}"${r.n === this.name ? "" : ` data-k="${esc(r.k)}" role="button"`}><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}${r.n === this.name ? " · kamu" : ""}</span><span class="mv same">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}${r.n !== this.name ? (r.inv || []).map((k) => (SKILLS[k] || {}).icon || "").join("") : ""}</span><span class="lb-right"><span class="lb-score">${r.pos}</span><small class="lb-gap">petak</small></span></div>`;
     }).join("")}</div>`;
   };
 

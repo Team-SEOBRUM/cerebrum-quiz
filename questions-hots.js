@@ -48,7 +48,7 @@ window.HOTS = [
   },
   {
     q: "Jika rutin Latsol setiap hari, maka ketelitian meningkat. Ketelitian Dodi tidak meningkat. Kesimpulan yang tepat…",
-    a: ["Dodi tidak rutin Latsol setiap hari", "Dodi rutin Latsol setiap hari", "Latsol tidak berguna", "Ketelitian Dodi menurun"],
+    a: ["Dodi tidak rutin Latsol", "Dodi rutin Latsol setiap hari", "Latsol memang tidak berguna", "Ketelitian Dodi sedang menurun"],
     c: 0,
     clue: "Pola: Jika P maka Q. Q tidak terjadi. Maka…? (Modus Tollens)",
     f: "P → Q, bukan Q ⇒ bukan P."

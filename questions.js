@@ -25,7 +25,7 @@ window.QUESTIONS = [
   {
     cat: "pk",
     q: "Siapa CEO PT Cerebrum Edukanesia Nusantara?",
-    a: ["Aditya Pratama Ghifary", "Alif Hijriah", "Rizky Ananda Putra", "Dimas Prasetyo"],
+    a: ["Aditya Pratama Ghifary", "Alif Hijriah Ramadhan", "Rizky Ananda Putra", "Dimas Prasetyo Wibowo"],
     c: 0,
     f: "Memimpin bersama founder Alif Hijriah.",
     e: "CEO Cerebrum adalah Aditya Pratama Ghifary, yang memimpin perusahaan bersama founder Alif Hijriah."
@@ -61,7 +61,7 @@ window.QUESTIONS = [
   {
     cat: "pk",
     q: "Persiapan rekrutmen TNI dilayani oleh…",
-    a: ["JadiPrajurit", "JadiPolisi", "JadiSekdin", "JadiPCPM"],
+    a: ["JadiPrajurit", "JadiPolisiku", "JadiSekdinku", "JadiPCPMku"],
     c: 0,
     f: "Untuk Polri ada JadiPolisi.",
     e: "JadiPrajurit melayani persiapan rekrutmen TNI, sedangkan JadiPolisi untuk rekrutmen Polri."
@@ -91,7 +91,7 @@ window.QUESTIONS = [
   {
     cat: "pk",
     q: "JadiAffiliate dalam ekosistem Cerebrum adalah…",
-    a: ["Program afiliasi untuk mempromosikan produk Cerebrum", "Aplikasi bimbel CPNS", "Kelas bahasa Inggris", "Bank soal SNBT"],
+    a: ["Program afiliasi produk Cerebrum", "Aplikasi bimbel khusus CPNS", "Kelas bahasa Inggris online", "Bank soal SNBT gratis"],
     c: 0,
     e: "JadiAffiliate bukan aplikasi belajar, melainkan program kemitraan: mitra mempromosikan produk Cerebrum dan mendapat komisi."
   },
@@ -106,28 +106,28 @@ window.QUESTIONS = [
   {
     cat: "pk",
     q: "soalsnbt.com, soalcpnsterbaru.com & soalpppkterbaru.com berfungsi sebagai…",
-    a: ["Situs bank soal pelengkap platform utama", "Situs pendaftaran resmi pemerintah", "Media sosial Cerebrum", "Aplikasi kasir"],
+    a: ["Situs bank soal pelengkap", "Situs pendaftaran resmi negara", "Akun media sosial Cerebrum", "Aplikasi kasir untuk toko"],
     c: 0,
     e: "Situs-situs itu adalah bank soal online yang melengkapi platform utamanya (Cerebrum, JadiASN, JadiPPPK)."
   },
   {
     cat: "pk",
     q: "Fitur Cerebrum yang membimbing belajar langkah demi langkah dari dasar sampai soal lanjut adalah…",
-    a: ["Peta Belajar Terstruktur", "Live Class", "Kalender", "Ranking Nasional"],
+    a: ["Peta Belajar Terstruktur", "Live Class Mingguan Gratis", "Kalender Ujian Nasional", "Ranking Nasional Harian"],
     c: 0,
     e: "Peta Belajar Terstruktur menuntun belajar dari pengenalan materi, pemahaman konsep, sampai soal tingkat lanjut — jadi tidak bingung mulai dari mana."
   },
   {
     cat: "pk",
     q: "Tryout Cerebrum dirancang menyerupai ujian asli dengan sistem…",
-    a: ["CAT, timer otomatis & penilaian real-time", "Kertas & pensil", "Lisan dengan mentor", "Tanpa batas waktu"],
+    a: ["CAT dengan timer & nilai langsung", "Kertas & pensil di ruang kelas", "Lisan langsung dengan mentor", "Tanpa batas waktu pengerjaan"],
     c: 0,
     e: "Tryout Cerebrum memakai sistem CAT dengan timer otomatis dan penilaian real-time, supaya rasanya seperti ujian sungguhan."
   },
   {
     cat: "pk",
     q: "Latsol di Cerebrum adalah singkatan dari…",
-    a: ["Latihan Soal (harian)", "Latihan Solusi", "Lanjutan Soal", "Lapor Solusi"],
+    a: ["Latihan Soal (harian)", "Latihan Solusi Ujian", "Lanjutan Soal Harian", "Lapor Solusi Mingguan"],
     c: 0,
     e: "Latsol = Latihan Soal harian: soal singkat per materi yang bisa dikerjakan tiap hari agar belajar konsisten."
   },
@@ -141,7 +141,7 @@ window.QUESTIONS = [
   {
     cat: "pk",
     q: "Live Class Cerebrum juga disebut…",
-    a: ["Mentoring Interaktif", "Kelas Pasif", "Webinar Tertutup", "Kelas Offline"],
+    a: ["Mentoring Interaktif", "Kelas Pasif Rekaman", "Webinar Tertutup Umum", "Kelas Offline Mingguan"],
     c: 0,
     f: "Bisa tanya langsung + ada rekaman kelas.",
     e: "Live Class disebut Mentoring Interaktif karena peserta bisa bertanya langsung ke mentor, dan ada rekamannya kalau berhalangan."
@@ -149,7 +149,7 @@ window.QUESTIONS = [
   {
     cat: "pk",
     q: "Fitur untuk melihat posisimu dibanding peserta lain se-Indonesia adalah…",
-    a: ["Ranking Nilai Nasional", "Tracking Belajar", "Kalender", "Flashcard"],
+    a: ["Ranking Nilai Nasional", "Tracking Belajar Harian", "Kalender Ujian Sekolah", "Flashcard Hafalan Materi"],
     c: 0,
     e: "Ranking Nilai Nasional menunjukkan posisimu dibanding peserta lain se-Indonesia, sehingga peluang lolos bisa diukur."
   },
@@ -209,7 +209,7 @@ window.QUESTIONS = [
   {
     cat: "utbk",
     q: "Penalaran Umum terbagi 3 komponen @10 soal: Penalaran Induktif, Penalaran Deduktif, dan…",
-    a: ["Penalaran Kuantitatif", "Penalaran Figural", "Penalaran Spasial", "Penalaran Verbal"],
+    a: ["Penalaran Kuantitatif", "Penalaran Figural Visual", "Penalaran Spasial Bangun", "Penalaran Verbal Bahasa"],
     c: 0,
     e: "Penalaran Umum punya 3 komponen @10 soal: induktif, deduktif, dan kuantitatif."
   },
@@ -223,7 +223,7 @@ window.QUESTIONS = [
   {
     cat: "utbk",
     q: "Materi \"Hukum KPTS\" dan teknik mengutip dipelajari di subtes…",
-    a: ["Pemahaman Bacaan dan Menulis (PBM)", "Penalaran Matematika", "Pengetahuan Kuantitatif", "Literasi Bahasa Inggris"],
+    a: ["Pemahaman Bacaan dan Menulis (PBM)", "Penalaran Matematika (PM)", "Pengetahuan Kuantitatif (PK)", "Literasi dalam Bahasa Inggris"],
     c: 0,
     e: "Hukum KPTS (aturan peluluhan huruf K, P, T, S) dan teknik mengutip termasuk materi menulis di subtes PBM."
   },
@@ -267,14 +267,14 @@ window.QUESTIONS = [
   {
     cat: "utbk",
     q: "UTBK dirancang berbasis komputer agar penilaian…",
-    a: ["Lebih objektif & seragam di seluruh Indonesia", "Bisa dikerjakan di rumah", "Tidak perlu belajar", "Hanya untuk kota besar"],
+    a: ["Lebih objektif & seragam", "Bisa dikerjakan dari rumah", "Peserta tidak perlu belajar", "Hanya berlaku di kota besar"],
     c: 0,
     e: "Ujian berbasis komputer membuat penilaian lebih objektif, seragam di seluruh Indonesia, cepat, dan akurat."
   },
   {
     cat: "utbk",
     q: "Landasan hukum penyelenggaraan UTBK/SNBT adalah…",
-    a: ["UU No. 20 Tahun 2003 (Sisdiknas)", "UU No. 20 Tahun 2023 (ASN)", "UU No. 16 Tahun 2025 (BUMN)", "UU No. 34 Tahun 2004 (TNI)"],
+    a: ["UU No. 20/2003 (Sisdiknas)", "UU No. 20 Tahun 2023 (ASN)", "UU No. 16 Tahun 2025 (BUMN)", "UU No. 34 Tahun 2004 (TNI)"],
     c: 0,
     e: "Penyelenggaraan UTBK/SNBT berlandaskan UU No. 20 Tahun 2003 tentang Sistem Pendidikan Nasional."
   },
@@ -288,14 +288,14 @@ window.QUESTIONS = [
   {
     cat: "utbk",
     q: "Peserta SNBT berkebutuhan khusus tunanetra wajib mengunggah…",
-    a: ["Surat Pernyataan Tuna Netra", "Portofolio seni", "Sertifikat TOEFL", "Surat rekomendasi dosen"],
+    a: ["Surat Pernyataan Tuna Netra", "Portofolio seni dan desain", "Sertifikat TOEFL minimal 450", "Surat rekomendasi dari dosen"],
     c: 0,
     e: "Peserta tunanetra wajib mengunggah Surat Pernyataan Tuna Netra agar mendapat penyesuaian saat ujian."
   },
   {
     cat: "utbk",
     q: "Siswa kelas 12 yang belum punya ijazah saat UTBK harus membawa…",
-    a: ["Surat keterangan siswa kelas 12 dari sekolah", "KTP orang tua", "Rapor kelas 10", "Kartu pelajar saja"],
+    a: ["Surat keterangan kelas 12", "Fotokopi KTP orang tua", "Rapor kelas 10 semester 1", "Kartu pelajar yang masih aktif"],
     c: 0,
     f: "Lengkap dengan identitas, pas foto berwarna, tanda tangan kepala sekolah & cap sekolah.",
     e: "Siswa yang belum punya ijazah membawa surat keterangan kelas 12 dari sekolah, lengkap dengan identitas, pas foto, tanda tangan kepala sekolah, dan cap."
@@ -303,7 +303,7 @@ window.QUESTIONS = [
   {
     cat: "utbk",
     q: "Di kelas Cerebrum, setelah guru menjelaskan materi, kegiatan berikutnya adalah…",
-    a: ["Latihan & diskusi interaktif", "Salam sapa", "Perkenalan guru", "Penyampaian agenda"],
+    a: ["Latihan & diskusi interaktif", "Salam sapa dan doa pembuka", "Perkenalan guru dan peserta", "Penyampaian agenda kelas"],
     c: 0,
     f: "Lalu tanya jawab, dan ditutup penugasan latihan soal di LMS.",
     e: "Alur kelas Cerebrum: guru menjelaskan materi → latihan & diskusi interaktif → tanya jawab → tugas latihan soal di LMS."
@@ -318,35 +318,35 @@ window.QUESTIONS = [
   {
     cat: "utbk",
     q: "Peta Belajar Terstruktur Cerebrum membimbing belajar mulai dari…",
-    a: ["Pengenalan materi hingga soal tingkat lanjut", "Soal tersulit dulu", "Tryout tanpa materi", "Hanya menonton video"],
+    a: ["Materi dasar sampai soal lanjut", "Langsung soal paling sulit dulu", "Tryout terus tanpa belajar materi", "Hanya menonton video rekaman"],
     c: 0,
     e: "Peta Belajar Terstruktur dimulai dari pengenalan materi, lalu pemahaman konsep, sampai soal tingkat lanjut."
   },
   {
     cat: "utbk",
     q: "Sistem ranking di Tryout Cerebrum membantu peserta mengetahui…",
-    a: ["Peluang lolos dibanding peserta lain", "Jadwal libur sekolah", "Nilai rapor", "Biaya kuliah"],
+    a: ["Peluang lolos dibanding peserta lain", "Jadwal libur sekolah tahun ini", "Rata-rata nilai rapor semester", "Perkiraan biaya kuliah per semester"],
     c: 0,
     e: "Sistem ranking membandingkan nilaimu dengan peserta lain, sehingga kamu bisa memperkirakan peluang lolos."
   },
   {
     cat: "utbk",
     q: "Selain dari nilai UTBK, sebagian PTN menyelenggarakan jalur masuk sendiri yang disebut…",
-    a: ["Ujian Mandiri", "SKD", "SNBP", "SKB"],
+    a: ["Ujian Mandiri", "SKD CPNS", "Jalur SNBP", "Tes SKB"],
     c: 0,
     e: "Ujian Mandiri adalah jalur masuk yang diadakan masing-masing PTN; sebagian memakai nilai UTBK, sebagian membuat ujian sendiri."
   },
   {
     cat: "utbk",
     q: "Materi Sinonim, kata rumpang & makna kata termasuk subtes…",
-    a: ["Pengetahuan dan Pemahaman Umum (PPU)", "Penalaran Matematika", "Pengetahuan Kuantitatif", "Penalaran Umum"],
+    a: ["Pengetahuan dan Pemahaman Umum (PPU)", "Penalaran Matematika (PM)", "Pengetahuan Kuantitatif (PK)", "Penalaran Umum (PU) induktif"],
     c: 0,
     e: "Sinonim, kata rumpang, dan makna kata termasuk materi Pengetahuan dan Pemahaman Umum (PPU)."
   },
   {
     cat: "utbk",
     q: "Dalam subtes Literasi Bahasa Indonesia, peserta antara lain diminta…",
-    a: ["Mengevaluasi koherensi argumen dalam teks", "Menghitung integral", "Menghafal tahun sejarah", "Menerjemahkan bahasa Jepang"],
+    a: ["Menilai koherensi argumen teks", "Menghitung integral dan turunan", "Menghafal tahun peristiwa sejarah", "Menerjemahkan teks bahasa Jepang"],
     c: 0,
     e: "Literasi Bahasa Indonesia menguji pemahaman bacaan, termasuk menilai apakah argumen dalam teks runtut dan masuk akal."
   },
@@ -390,7 +390,7 @@ window.QUESTIONS = [
   {
     cat: "cpns",
     q: "PPPK diangkat sebagai ASN berdasarkan…",
-    a: ["Perjanjian kerja untuk jangka waktu tertentu", "Status tetap seumur hidup", "Undian nasional", "Rekomendasi kepala daerah saja"],
+    a: ["Kontrak kerja berjangka waktu", "Status pegawai tetap seumur hidup", "Hasil undian nasional setiap tahun", "Rekomendasi kepala daerah saja"],
     c: 0,
     e: "PPPK diangkat berdasarkan perjanjian kerja untuk jangka waktu tertentu, sesuai kebutuhan instansi."
   },
@@ -456,7 +456,7 @@ window.QUESTIONS = [
   {
     cat: "cpns",
     q: "Setiap pilihan jawaban TKP bernilai…",
-    a: ["Paling rendah 1, paling tinggi 5", "Benar 5, salah 0", "Selalu 3", "Benar 4, salah −1"],
+    a: ["Terendah 1, tertinggi 5", "Benar 5, salah tetap 0", "Selalu 3 untuk semua opsi", "Benar 4, salah dikurangi 1"],
     c: 0,
     e: "Di TKP tidak ada jawaban 'salah' — setiap pilihan bernilai 1 sampai 5, tergantung seberapa tepat sikapnya."
   },
@@ -631,7 +631,7 @@ window.QUESTIONS = [
   {
     cat: "seo",
     q: "Teks yang bisa diklik pada sebuah link disebut…",
-    a: ["Anchor text", "Alt text", "Meta tag", "Slug"],
+    a: ["Anchor text", "Alt text gambar", "Meta tag title", "Slug URL"],
     c: 0,
     e: "Anchor text adalah teks yang bisa diklik pada link; teks yang deskriptif membantu Google memahami halaman tujuan."
   },
@@ -674,14 +674,14 @@ window.QUESTIONS = [
   {
     cat: "seo",
     q: "Kata kunci panjang & spesifik dengan volume kecil tapi persaingan rendah disebut…",
-    a: ["Long-tail keyword", "Head keyword", "Brand keyword", "Stop word"],
+    a: ["Long-tail keyword", "Head keyword umum", "Brand keyword utama", "Stop word bahasa"],
     c: 0,
     e: "Long-tail keyword lebih panjang & spesifik; volumenya kecil, tapi lebih mudah ranking dan niat pencarinya jelas."
   },
   {
     cat: "seo",
     q: "Tools GRATIS dari Google untuk memantau indexing & performa website di pencarian adalah…",
-    a: ["Google Search Console", "Google Docs", "Google Meet", "Google Keep"],
+    a: ["Google Search Console", "Google Docs & Sheets", "Google Meet Premium", "Google Keep Notes"],
     c: 0,
     e: "Google Search Console gratis dan dipakai untuk memantau indexing, klik, tayangan, dan error website."
   },
@@ -727,14 +727,14 @@ window.QUESTIONS = [
   {
     cat: "seo",
     q: "Kode terstruktur yang membantu tampil sebagai rich result (bintang ulasan, FAQ, dll.) disebut…",
-    a: ["Schema markup / structured data", "Inline CSS", "Meta keywords", "Cookie"],
+    a: ["Schema markup", "Inline CSS style", "Meta keywords tag", "Cookie browser"],
     c: 0,
     e: "Schema markup (structured data) membantu Google memahami konten dan bisa memunculkan rich result seperti bintang ulasan."
   },
   {
     cat: "seo",
     q: "Kotak jawaban ringkas yang tampil di atas hasil organik Google disebut…",
-    a: ["Featured snippet", "Breadcrumb", "Footer", "Pop-up"],
+    a: ["Featured snippet", "Breadcrumb menu", "Footer halaman", "Pop-up promosi"],
     c: 0,
     e: "Featured snippet adalah kotak jawaban ringkas di atas hasil organik — posisi yang sangat menarik klik."
   },
@@ -772,7 +772,7 @@ window.QUESTIONS = [
   {
     cat: "seo",
     q: "Metrik Ahrefs yang menunjukkan kekuatan profil backlink sebuah domain adalah…",
-    a: ["Domain Rating (DR)", "Page Speed", "Bounce Rate", "Core Web Vitals"],
+    a: ["Domain Rating (DR)", "Page Speed Score", "Bounce Rate Situs", "Core Web Vitals"],
     c: 0,
     e: "Domain Rating (DR) di Ahrefs (skala 0–100) menunjukkan kekuatan profil backlink sebuah domain."
   },
