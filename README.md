@@ -23,9 +23,10 @@ Saat klik **Jadi Host**, pilih salah satu:
     ❄️ Freeze (lawan tidak bisa jawab soal berikutnya) · 💣 Bom (lawan mundur 2) · 🚀 Roket (maju 3) ·
     🛡️ Perisai (tahan 1 serangan) · 💡 Bocoran (hapus 2 jawaban salah).
 
-- **🔎 SEO Squad** — quiz bergambar khusus Team SEO: 3 ronde (✍️ Bikin Artikel · 🧰 Tools SEO · ⚙️ Teknis & Strategi),
-  tiap ronde juara 1-2-3. Setiap soal punya ilustrasi SVG (SERP, kode, kerangka artikel, dasbor, grafik, diagram link);
-  banyak soal menunjuk bagian gambar yang ditandai. Soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
+- **🔎 SEO Squad** — quiz bergambar khusus Team SEO. 1 game = **15 soal** (3 sesi × 5):
+  ✍️ Bikin Artikel · 🧰 Tools SEO · ⚙️ Teknis & Strategi. **Juara 1 tiap sesi dapat 🥭 Mango Sago**;
+  pemenang sesi sebelumnya tidak bisa menang lagi, jadi di akhir ada 3 pemenang berbeda. Poin dihitung per sesi.
+  Setiap soal punya ilustrasi SVG; soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
 
 ## Teknologi
 - HTML + CSS + JavaScript murni (tanpa build).

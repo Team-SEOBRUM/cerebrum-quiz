@@ -1,8 +1,7 @@
-// Bank soal Cerebrum Quiz — set 5: 4 sesi bertopik (mode Quiz Interaktif)
+// Bank soal Cerebrum Quiz — set 5: 4 sesi bertopik (mode Quiz Interaktif) — semua soal berbahasa Indonesia
 //   cat "pk"   = Sesi 1 · Product Knowledge   cat "utbk" = Sesi 2 · UTBK
 //   cat "cpns" = Sesi 3 · CPNS                cat "seo"  = Sesi 4 · SEO
-// Tiap sesi mengambil soal acak dari kategorinya; soal "en: true" (bahasa Inggris) selalu ikut di sesinya.
-// Mode Balapan Peta mengambil soal acak dari semua kategori.
+// Tiap sesi mengambil soal acak dari kategorinya. Mode Balapan Peta mengambil soal acak dari semua kategori.
 // Sumber fakta Cerebrum/UTBK/CPNS: Product Knowledge Center — Team SEOBRUM (2026).
 // Format: { cat, q: "pertanyaan", a: ["opsi1", ...], c: indexJawabanBenar, f: "fun fact (opsional)" }
 
@@ -148,16 +147,8 @@ window.QUESTIONS = [
   },
   {
     cat: "pk",
-    en: true,
-    q: "Which platform in the Cerebrum ecosystem helps you prepare for the TOEFL test?",
+    q: "Platform di ekosistem Cerebrum untuk persiapan tes TOEFL adalah…",
     a: ["TOEFL Academy", "JadiBUMN", "JadiSekdin", "PsikotesKerja.id"],
-    c: 0
-  },
-  {
-    cat: "pk",
-    en: true,
-    q: "In what year was PT Cerebrum Edukanesia Nusantara founded?",
-    a: ["2018", "2010", "2022", "2015"],
     c: 0
   },
   // =================== SESI 2 · UTBK / SNBT 2026 ===================
@@ -321,18 +312,15 @@ window.QUESTIONS = [
   },
   {
     cat: "utbk",
-    en: true,
-    q: "In UTBK 2026, which subtest tests skills like skimming, scanning, and tone & attitude?",
-    a: ["English Literacy", "Quantitative Knowledge", "General Reasoning", "Mathematical Reasoning"],
+    q: "Skimming, scanning, serta tone & attitude diujikan pada subtes UTBK…",
+    a: ["Literasi Bahasa Inggris", "Pengetahuan Kuantitatif", "Penalaran Umum", "Penalaran Matematika"],
     c: 0
   },
   {
     cat: "utbk",
-    en: true,
-    q: "What does \"UTBK\" stand for in English?",
-    a: ["Computer-Based Written Test", "National Graduation Exam", "University Entrance Interview", "Basic Competency Test"],
-    c: 0,
-    f: "Ujian Tulis Berbasis Komputer."
+    q: "UTBK adalah singkatan dari…",
+    a: ["Ujian Tulis Berbasis Komputer", "Ujian Terpadu Bersama Kampus", "Uji Tingkat Bakat Kampus", "Ujian Teori Berbasis Kelas"],
+    c: 0
   },
   // =================== SESI 3 · CPNS (JadiASN) ===================
   {
@@ -500,24 +488,15 @@ window.QUESTIONS = [
   },
   {
     cat: "cpns",
-    en: true,
-    q: "How many questions are there in the CPNS SKD test in total?",
-    a: ["110 questions", "100 questions", "90 questions", "150 questions"],
+    q: "Total jumlah soal SKD CPNS adalah…",
+    a: ["110 soal", "100 soal", "90 soal", "150 soal"],
     c: 0,
     f: "TWK 30 + TIU 35 + TKP 45."
   },
   {
     cat: "cpns",
-    en: true,
-    q: "In the SKD test, how many points does a correct TIU answer give?",
-    a: ["5 points", "1 point", "3 points", "10 points"],
-    c: 0
-  },
-  {
-    cat: "cpns",
-    en: true,
-    q: "Which two career tracks make up Indonesia's civil servant (ASN) selection?",
-    a: ["PNS and PPPK", "TNI and Polri", "BUMN and OJK", "SNBP and SNBT"],
+    q: "Satu jawaban benar pada subtes TIU bernilai…",
+    a: ["5 poin", "1 poin", "3 poin", "10 poin"],
     c: 0
   },
   // =================== SESI 4 · PENGETAHUAN SEO ===================
@@ -694,15 +673,13 @@ window.QUESTIONS = [
   },
   {
     cat: "seo",
-    en: true,
-    q: "What does SERP stand for?",
+    q: "SERP adalah singkatan dari…",
     a: ["Search Engine Results Page", "Search Engine Ranking Process", "Site Entry Response Page", "Search Engine Reach Plan"],
     c: 0
   },
   {
     cat: "seo",
-    en: true,
-    q: "Which HTTP status code means \"Page Not Found\"?",
+    q: "Kode status HTTP yang berarti halaman tidak ditemukan adalah…",
     a: ["404", "301", "200", "503"],
     c: 0
   }

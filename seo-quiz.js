@@ -263,8 +263,8 @@
   // =========================================================
   const SEO_SESS = [
     { cat: "tulis", name: "Bikin Artikel", emoji: "✍️", mult: 1, desc: "Struktur, judul, keyword & CTA — artikel yang disukai pembaca & Google." },
-    { cat: "tools", name: "Tools SEO", emoji: "🧰", mult: 1.5, desc: "Ahrefs, Search Console, Yoast, Trends, PageSpeed & kawan-kawan." },
-    { cat: "teknis", name: "Teknis & Strategi", emoji: "⚙️", mult: 2, desc: "robots, canonical, Core Web Vitals, cluster — poin DOBEL!" },
+    { cat: "tools", name: "Tools SEO", emoji: "🧰", mult: 1, desc: "Ahrefs, Search Console, Yoast, Trends, PageSpeed & kawan-kawan." },
+    { cat: "teknis", name: "Teknis & Strategi", emoji: "⚙️", mult: 1, desc: "robots, canonical, Core Web Vitals, pillar & cluster." },
   ];
 
   window.SEO_QUESTIONS = [
@@ -337,9 +337,10 @@
   const { Host, settingsCard, setSessions } = C;
   Host.seoSetup = function () {
     this.mode = "seo";
-    setSessions(SEO_SESS, () => window.SEO_QUESTIONS);
+    // 1 game = 15 soal (3 sesi × 5). Juara 1 tiap sesi dapat Mango Sago; pemenang tidak bisa menang lagi.
+    setSessions(SEO_SESS, () => window.SEO_QUESTIONS, { prize: "🥭 Mango Sago" });
     settingsCard("SEO <span class=\"hl\">Squad</span>", "Buat Room →", (n, t) => {
       this.perSess = n; this.nQ = n * SEO_SESS.length; this.time = t; this.open();
-    }, { sessions: true, def: 10 });
+    }, { sessions: true, def: 5, only: [5] });
   };
 })();

@@ -56,7 +56,9 @@
   // Sesi & bank soal aktif (bisa diganti mode lain, mis. SEO Squad di seo-quiz.js)
   let SESS = CLASSIC_SESS;
   let BANK = () => window.QUESTIONS;
-  const setSessions = (list, bank) => { SESS = list; BANK = bank; };
+  // RULES.prize: tiap sesi hanya 1 pemenang yang mendapat hadiah; pemenang sesi sebelumnya tidak bisa menang lagi
+  let RULES = {};
+  const setSessions = (list, bank, rules = {}) => { SESS = list; BANK = bank; RULES = rules; };
   const MEDALS = ["🥇", "🥈", "🥉"];
 
   const $app = document.getElementById("app");
@@ -243,12 +245,12 @@
   }
 
   // Pilihan pengaturan (dipakai host & solo)
-  function settingsCard(title, btnLabel, onGo, { sessions = false, def = 15 } = {}) {
+  function settingsCard(title, btnLabel, onGo, { sessions = false, def = 15, only = null } = {}) {
     const total = window.QUESTIONS.length;
     let counts, n;
     if (sessions) {
       const minCat = Math.min(...SESS.map((sx) => catCount(sx.cat)));
-      counts = [5, 10, 15].filter((c) => c <= minCat);
+      counts = (only || [5, 10, 15]).filter((c) => c <= minCat);
       if (!counts.length) counts = [Math.max(1, minCat)];
       n = counts.includes(def) ? def : counts[counts.length - 1];
     } else {
@@ -257,7 +259,7 @@
     }
     let t = 20;
     const label = (c) => sessions ? `${c} soal` : c === total ? `Semua (${c})` : c;
-    const sumText = () => `${SESS.length} sesi × ${n} soal = <b>${n * SESS.length} soal</b>, tiap sesi ada juara 1-2-3.<br>${SESS.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}`).join(" · ")}`;
+    const sumText = () => `${SESS.length} sesi × ${n} soal = <b>${n * SESS.length} soal</b>, ${RULES.prize ? `tiap sesi 1 pemenang dapat ${RULES.prize} (pemenang tidak bisa menang lagi)` : "tiap sesi ada juara 1-2-3"}.<br>${SESS.map((s, i) => `${i + 1}. ${s.emoji} ${s.name}`).join(" · ")}`;
     render(`
       <div class="center">
         <h1 class="logo">${title}</h1>
@@ -431,7 +433,7 @@
     start() {
       if (this.mode === "map") return this.mStart();
       Music.stop();
-      this.deck = buildSessionDeck(this.perSess); this.nQ = this.deck.length; this.qi = -1; this.lastPrev = null;
+      this.deck = buildSessionDeck(this.perSess); this.nQ = this.deck.length; this.qi = -1; this.lastPrev = null; this.sessWinners = [];
       for (const p of this.players.values()) { p.score = 0; p.streak = 0; p.sess = SESS.map(() => 0); p.move = 0; }
       this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", total: this.deck.length, sessions: SESS.length, per: this.perSess, list: SESS.map((x) => ({ name: x.name, emoji: x.emoji })) }));
       this.sessionIntro(0);
@@ -439,6 +441,7 @@
 
     // Layar pembuka tiap sesi
     sessionIntro(s) {
+      if (RULES.prize) return this.prizeIntro(s);
       this.phase = "intro";
       const info = SESS[s];
       const { sorted, rank } = this.rankOf();
@@ -471,8 +474,43 @@
         }, 1000);
       };
     },
+    isPrevWinner(p) { return !!(RULES.prize && (this.sessWinners || []).includes(p.key)); },
+    prizeIntro(s) {
+      this.phase = "intro";
+      const info = SESS[s];
+      // Tiap sesi dihitung dari nol: papan peringkat selama sesi = poin sesi ini
+      for (const p of this.players.values()) { p.score = 0; p.streak = 0; p.move = 0; }
+      this.lastPrev = null;
+      const prev = (this.sessWinners || []).slice(0, s).map((k, i) => ({ p: this.players.get(k), i })).filter((x) => x.p);
+      this.onlinePlayers().forEach((p) => this.send(p, {
+        t: "session", s, n: SESS.length, name: info.name, emoji: info.emoji, mult: info.mult, per: this.perSess, prize: RULES.prize,
+        alreadyWon: this.isPrevWinner(p),
+      }));
+      render(`
+        <div class="center">
+          ${this.sessSteps(s)}
+          <div class="title-pill">Sesi ${s + 1}: ${esc(info.name)}</div>
+          <div class="big-emoji" id="cd">${info.emoji}</div>
+          <div class="prize-tag big">Juara 1 sesi ini dapat ${esc(RULES.prize)}</div>
+          <p style="font-size:clamp(18px,2.4vw,24px);margin:0">${info.desc} · ${this.perSess} soal</p>
+          ${prev.length ? `<div class="mini-top">${prev.map(({ p, i }) => `<span>🏆 Sesi ${i + 1}: ${avHtml(p.av)} ${esc(p.name)}</span>`).join("")}</div>
+            <p class="foot">Pemenang sesi sebelumnya tetap boleh main, tapi tidak bisa menang lagi.</p>` : ""}
+        </div>
+        <div class="host-actions"><button class="btn white" id="nextBtn">Mulai Sesi ${s + 1} ▶</button></div>`);
+      if (s === 0) Sfx.go(); else Sfx.gong();
+      const btn = document.getElementById("nextBtn");
+      btn.onclick = () => {
+        btn.disabled = true; this.phase = "countdown";
+        const cd = document.getElementById("cd"); let n = 3;
+        cd.style.fontSize = "140px"; cd.textContent = n; Sfx.tickLow();
+        const id = setInterval(() => {
+          n--; if (n > 0) { cd.textContent = n; Sfx.tickLow(); }
+          else { clearInterval(id); this.next(); }
+        }, 1000);
+      };
+    },
     sessSteps(s) {
-      return `<div class="sess-steps">${SESS.map((x, i) => `<span class="sess-step${i < s ? " done" : i === s ? " on" : ""}">${i < s ? "✔ " : ""}${i + 1}. ${x.emoji} ${x.name} · ×${x.mult}</span>`).join("")}</div>`;
+      return `<div class="sess-steps">${SESS.map((x, i) => `<span class="sess-step${i < s ? " done" : i === s ? " on" : ""}">${i < s ? "✔ " : ""}${i + 1}. ${x.emoji} ${x.name}${RULES.prize ? "" : ` · ×${x.mult}`}</span>`).join("")}</div>`;
     },
     questionMsg() {
       const q = this.deck[this.qi]; const s = this.sess();
@@ -601,7 +639,7 @@
         const from = prev ? prev.score.get(p.key) ?? 0 : p.score;
         return `<div class="lb-row flip${p.move > 0 ? " rising" : ""}" data-k="${esc(p.key)}">
             <span class="lb-rank">${i + 1}</span>
-            <span class="lb-name">${avHtml(p.av)} ${esc(p.name)}${p.streak >= 2 ? `<span class="streak">🔥${p.streak}</span>` : ""}</span>
+            <span class="lb-name">${avHtml(p.av)} ${esc(p.name)}${this.isPrevWinner(p) ? ` <small class="won-tag">sudah menang</small>` : ""}${p.streak >= 2 ? `<span class="streak">🔥${p.streak}</span>` : ""}</span>
             ${mv}
             <span class="lb-right"><span class="lb-score" data-from="${from}" data-to="${p.score}">${from}</span>${gap}</span>
           </div>`;
@@ -668,8 +706,84 @@
       return `<div class="podium">${slot(list[1], "p2", "2")}${slot(list[0], "p1", "1")}${slot(list[2], "p3", "3")}</div>`;
     },
 
+    // Mode hadiah: pemenang sesi = poin sesi tertinggi di antara yang BELUM pernah menang
+    prizeWinner(s) {
+      const won = new Set((this.sessWinners || []).filter(Boolean));
+      return [...this.players.values()].filter((p) => (p.sess[s] || 0) > 0 && !won.has(p.key)).sort((a, b) => b.sess[s] - a.sess[s])[0] || null;
+    },
+    prizeSessionEnd(s) {
+      this.phase = "sessionEnd";
+      const last = s + 1 >= SESS.length, info = SESS[s];
+      this.sessWinners = this.sessWinners || [];
+      if (this.sessWinners[s] === undefined) { const w = this.prizeWinner(s); this.sessWinners[s] = w ? w.key : null; }
+      const win = this.players.get(this.sessWinners[s]) || null;
+      const ranked = [...this.players.values()].sort((a, b) => b.sess[s] - a.sess[s]);
+      const prevWinners = new Set(this.sessWinners.slice(0, s).filter(Boolean));
+      for (const p of this.players.values()) {
+        this.send(p, {
+          t: "sessionEnd", prize: RULES.prize, s, n: SESS.length, topic: info.name, emoji: info.emoji,
+          winner: win ? win.name : null, iWon: win === p, alreadyWon: prevWinners.has(p.key),
+          sessPts: p.sess[s], sessRank: ranked.indexOf(p) + 1, total: ranked.length, score: p.score,
+          next: last ? null : { name: SESS[s + 1].name, emoji: SESS[s + 1].emoji },
+        });
+      }
+      render(`
+        <div class="center" style="justify-content:flex-start;padding-top:24px">
+          ${this.sessSteps(s + 1)}
+          <div class="title-pill">🏆 Pemenang Sesi ${s + 1}: ${info.emoji} ${esc(info.name)}</div>
+          ${win ? `<div class="prize-win">${avHtml(win.av, "xl")}<div class="prize-name">${esc(win.name)}</div>
+              <div class="prize-pts">+${win.sess[s]} poin di sesi ini</div><div class="prize-tag">${esc(RULES.prize)}</div></div>`
+            : `<p class="foot">Belum ada pemenang di sesi ini (tidak ada yang mencetak poin).</p>`}
+          <div class="lb-sub">Poin sesi ${s + 1}</div>
+          <div class="lb">${ranked.slice(0, 6).map((p, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(p.av)} ${esc(p.name)}${prevWinners.has(p.key) ? ` <small class="won-tag">sudah menang</small>` : ""}</span><span class="lb-right"><span class="lb-score">${p.sess[s]}</span></span></div>`).join("")}</div>
+          <p class="foot">Pemenang sesi sebelumnya tidak bisa menang lagi — kesempatan untuk yang lain! ${last ? "" : `Berikutnya: <b>Sesi ${s + 2} — ${SESS[s + 1].emoji} ${SESS[s + 1].name}</b>.`}</p>
+        </div>
+        <div class="host-actions"><button class="btn ${last ? "green" : "white"}" id="nextBtn">${last ? "Lihat Semua Pemenang 🏆" : `Lanjut ke Sesi ${s + 2} ▶`}</button></div>`);
+      setTimeout(() => { Sfx.fanfare(); if (win) confetti(3000); }, 600);
+      document.getElementById("nextBtn").onclick = () => (last ? this.finish() : this.sessionIntro(s + 1));
+    },
+    prizeFinish() {
+      this.phase = "end"; this.stopTimer && this.stopTimer();
+      const wins = SESS.map((sx, s) => ({ sx, s, p: this.players.get((this.sessWinners || [])[s]) || null }));
+      const { sorted, rank } = this.rankOf();
+      for (const p of this.players.values()) {
+        const w = wins.find((x) => x.p === p);
+        this.send(p, { t: "end", prize: RULES.prize, wonSession: w ? w.s : null, wonTopic: w ? w.sx.name : null, rank: rank(p), score: p.score, total: sorted.length, sess: p.sess });
+      }
+      render(`
+        <div class="center" style="justify-content:flex-start;padding-top:28px">
+          <div class="title-pill">🏆 Pemenang ${esc(RULES.prize)}</div>
+          <div class="prize-grid">${wins.map(({ sx, s, p }) => `
+            <div class="prize-card${p ? "" : " empty"}"><div class="prize-sess">${sx.emoji} Sesi ${s + 1} · ${esc(sx.name)}</div>
+              ${p ? `${avHtml(p.av, "xl")}<div class="prize-name">${esc(p.name)}</div><div class="prize-pts">+${p.sess[s]} poin</div><div class="prize-tag">${esc(RULES.prize)}</div>` : `<div class="muted">Tidak ada pemenang</div>`}
+            </div>`).join("")}</div>
+          <div class="row">
+            <button class="btn white" id="allBtn">📋 Rekap poin</button>
+            <button class="btn green" id="againBtn">🔁 Main lagi</button>
+            <button class="btn ghost" id="homeBtn">Selesai</button>
+          </div>
+          <div id="allLb" hidden style="width:100%;display:flex;justify-content:center"></div>
+        </div>`);
+      setTimeout(() => { Sfx.fanfare(); confetti(4500); }, 700);
+      document.getElementById("allBtn").onclick = () => {
+        const box = document.getElementById("allLb"); box.hidden = !box.hidden;
+        box.innerHTML = this.standingsTable(sorted, SESS.length - 1);
+      };
+      document.getElementById("againBtn").onclick = () => {
+        for (const p of this.players.values()) this.send(p, { t: "lobby" });
+        [...this.players.values()].filter((p) => !p.online).forEach((p) => this.players.delete(p.key));
+        this.deck = []; this.lobby();
+      };
+      document.getElementById("homeBtn").onclick = () => {
+        if (!confirm("Tutup room ini? Semua pemain akan terputus.")) return;
+        try { this.peer.destroy(); } catch {}
+        this.players.clear(); location.href = location.pathname;
+      };
+    },
+
     // Akhir tiap sesi: podium juara 1-2-3 sesi itu + klasemen umum
     sessionEnd(s) {
+      if (RULES.prize) return this.prizeSessionEnd(s);
       this.phase = "sessionEnd";
       const last = s + 1 >= SESS.length;
       const info = SESS[s];
@@ -700,6 +814,7 @@
       document.getElementById("nextBtn").onclick = () => (last ? this.finish() : this.sessionIntro(s + 1));
     },
     finish() {
+      if (RULES.prize) return this.prizeFinish();
       this.phase = "end"; this.stopTimer && this.stopTimer();
       const { sorted, rank } = this.rankOf();
       for (const p of this.players.values()) this.send(p, { t: "end", rank: rank(p), score: p.score, total: sorted.length, sess: p.sess });
@@ -900,6 +1015,11 @@
           this.waiting("Siap-siap!", `${msg.sessions || SESS.length} sesi × ${msg.per || "?"} soal, tiap sesi ada juara 1-2-3 🏆<br>${(msg.list || SESS).map((x, i) => `${i + 1}. ${x.emoji} ${x.name}`).join(" · ")}`, "🚀");
           Sfx.go(); break;
         case "session": {
+          if (msg.prize) {
+            this.score = 0;
+            this.waiting(`Sesi ${msg.s + 1}: ${esc(msg.name)}`, `${msg.per} soal · Juara 1 sesi ini dapat <b>${esc(msg.prize)}</b><br>${msg.alreadyWon ? "Kamu sudah menang di sesi sebelumnya — tetap ikut main ya 😉" : "Jawab cepat & benar untuk jadi pemenang! ⚡"}`, msg.emoji || "🎮", true);
+            Sfx.go(); break;
+          }
           const info = msg.rank
             ? msg.rank === 1 ? `Kamu memimpin! 👑 Pertahankan posisimu.` : `Kamu di peringkat <b>#${msg.rank}</b>, ${msg.gapLead} poin di belakang pemimpin. Kejar! 🏃`
             : "Jawab cepat & benar untuk modal poin awal!";
@@ -966,6 +1086,20 @@
     },
     end(m) {
       this._ended = true; this.score = m.score;
+      if (m.prize) {
+        const won = m.wonSession != null;
+        render(`
+          <div class="center">
+            <div class="big-emoji">${won ? "🏆" : "🙌"}</div>
+            <div class="title-pill">${won ? `Pemenang Sesi ${m.wonSession + 1}` : "Game selesai"}</div>
+            <h2 style="margin:0">${won ? `Selamat! Kamu dapat ${esc(m.prize)} 🎉` : "Terima kasih sudah ikut main!"}</h2>
+            ${won ? `<div class="prize-tag">${esc(m.wonTopic || "")} · ${esc(m.prize)}</div>` : ""}
+            <div class="points-pill">${m.score} poin</div>
+            <p class="foot">Lihat daftar pemenang di layar host 👀</p>
+          </div>`);
+        if (won) { Sfx.fanfare(); confetti(); }
+        return;
+      }
       const medal = ["🥇", "🥈", "🥉"][m.rank - 1];
       const msg = m.rank === 1 ? "JUARA 1! Kamu master Cerebrum! 👑" : m.rank <= 3 ? "Naik podium! Keren! 🎉" : m.rank <= 5 ? "Masuk 5 besar, mantap! 💪" : "Terima kasih sudah main! 🙌";
       render(`
@@ -994,6 +1128,23 @@
     sessionEnd(m) {
       this.stopTimer && this.stopTimer();
       this.score = m.score;
+      if (m.prize) {
+        render(`
+          <div class="p-top"><span>${avHtml(this.av)} ${esc(this.name)}</span><span>PIN ${esc(this.pin)}</span></div>
+          <div class="center">
+            <div class="big-emoji">${m.iWon ? "🏆" : m.emoji || "🏁"}</div>
+            <div class="title-pill">Sesi ${m.s + 1} · ${esc(m.topic || "")} selesai</div>
+            ${m.iWon ? `<h2 style="margin:0">Kamu pemenang Sesi ${m.s + 1}! 🎉</h2><div class="prize-tag">${esc(m.prize)}</div>`
+              : m.winner ? `<div style="font-size:18px">Pemenang sesi ini: <b>${esc(m.winner)}</b> — ${esc(m.prize)}</div>` : `<div>Belum ada pemenang di sesi ini.</div>`}
+            <div class="points-pill">+${m.sessPts} poin di sesi ini</div>
+            <div style="opacity:.9">Peringkatmu di sesi ini: #${m.sessRank} dari ${m.total}</div>
+            ${m.alreadyWon ? `<p class="foot">Kamu sudah menang di sesi sebelumnya, jadi tidak bisa menang lagi — tetap seru ikut main! 😉</p>` : ""}
+            ${m.next ? `<p class="foot">Berikutnya Sesi ${m.s + 2}: ${m.next.emoji || ""} ${esc(m.next.name)}${m.iWon || m.alreadyWon ? "" : " — masih ada kesempatan menang!"}</p>` : `<p class="foot">Semua sesi selesai! Lihat daftar pemenang di layar host 👀</p>`}
+          </div>
+          <div class="p-bottom"><span>${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
+        if (m.iWon) { Sfx.fanfare(); confetti(3500); } else Sfx.gong();
+        return;
+      }
       const won = m.podium >= 1 && m.podium <= 3;
       render(`
         <div class="p-top"><span>${avHtml(this.av)} ${esc(this.name)}</span><span>PIN ${esc(this.pin)}</span></div>
