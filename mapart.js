@@ -4,7 +4,7 @@
  */
 (() => {
   "use strict";
-  const W = 1000, H = 760, GOAL = 40, COLS = 9;
+  const W = 1000, H = 760, GOAL = 30, COLS = 8;
 
   // ---------- Semua skill (id unik lintas peta) ----------
   // eff: freeze | back | fwd | swap | ahead (tukar dgn pemain tepat di depan) | shield | clue | steal (curi skill) | quake (semua lawan mundur) | fwdShield
@@ -12,7 +12,7 @@
     // Galaksi
     freeze: { icon: "❄️", name: "Freeze", eff: "freeze", target: "pick", w: 20, kind: "freeze", desc: "Lawan tidak bisa menjawab soal berikutnya", ex: "Budi memimpin? Bekukan dia, satu soal dia cuma bisa menonton." },
     bomb: { icon: "💣", name: "Bom", eff: "back", n: 2, target: "pick", w: 20, kind: "bomb", desc: "Lawan mundur 2 petak", ex: "Citra di petak 20 → kena bom → turun ke petak 18." },
-    hole: { icon: "🕳️", name: "Lubang Hitam", eff: "back", n: 4, target: "pick", w: 8, kind: "blackhole", desc: "Lawan tersedot mundur 4 petak", ex: "Andi hampir finish di petak 37 → tersedot ke petak 33." },
+    hole: { icon: "🕳️", name: "Lubang Hitam", eff: "back", n: 4, target: "pick", w: 8, kind: "blackhole", desc: "Lawan tersedot mundur 4 petak", ex: "Andi hampir finish di petak 27 → tersedot ke petak 23." },
     swap: { icon: "🌀", name: "Tukar Posisi", eff: "swap", target: "pick", w: 7, kind: "swap", desc: "Tukar posisimu dengan lawan", ex: "Kamu di petak 10, lawan di 25 → sekarang kamu di 25!" },
     rocket: { icon: "🚀", name: "Roket", eff: "fwd", n: 3, target: false, w: 15, kind: "buff", desc: "Kamu maju 3 petak", ex: "Dari petak 12 langsung meluncur ke petak 15." },
     star: { icon: "⭐", name: "Bintang Jatuh", eff: "fwdShield", n: 2, target: false, w: 8, kind: "buff", desc: "Maju 2 petak + dapat Perisai", ex: "Maju dari 8 ke 10, dan serangan berikutnya ke kamu tertahan." },
@@ -53,7 +53,7 @@
       skills: ["lampu", "palang", "tilang", "nitro", "salip", "ban", "gps"],
       earn: "fast3", earnText: "⚡ <b>3 penjawab benar TERCEPAT</b> di setiap soal langsung dapat 1 skill.",
       earnShort: "3 tercepat dapat skill",
-      tiles: { 4: "arrow", 9: "stop", 13: "uturn", 17: "arrow", 22: "stop", 26: "arrow", 29: "uturn", 33: "arrow", 36: "stop", 38: "uturn" },
+      tiles: { 3: "arrow", 7: "stop", 10: "uturn", 13: "arrow", 17: "stop", 20: "arrow", 23: "uturn", 25: "arrow", 27: "stop", 29: "uturn" },
       start: "🚗", finish: "🏁", music: "quiz",
     },
     pirate: {
@@ -62,7 +62,7 @@
       skills: ["meriam", "kraken", "beo", "pusaran", "angin", "jangkar", "teropong"],
       earn: "treasure", earnText: "💰 <b>Berhenti tepat di petak harta</b> (koin emas besar) = dapat 1 skill. Benar soal HOTS juga dapat.",
       earnShort: "Mendarat di 💰 dapat skill",
-      tiles: { 2: "treasure", 5: "treasure", 8: "treasure", 11: "whirl", 12: "treasure", 15: "treasure", 18: "treasure", 21: "whirl", 22: "treasure", 25: "treasure", 28: "treasure", 31: "whirl", 32: "treasure", 35: "treasure", 38: "treasure" },
+      tiles: { 2: "treasure", 5: "treasure", 8: "treasure", 10: "whirl", 11: "treasure", 14: "treasure", 17: "treasure", 19: "whirl", 20: "treasure", 23: "treasure", 25: "whirl", 26: "treasure", 28: "treasure" },
       start: "⛵", finish: "💰", music: "quiz",
     },
     island: {
@@ -71,7 +71,7 @@
       skills: ["letusan", "badai", "ombak", "longsor", "sakura", "pelangi", "kura", "ramal"],
       earn: "checkpoint", earnText: "🚩 <b>Setiap melewati bendera pulau</b> (petak 5, 10, 15, …) = dapat 1 skill. Benar 2x beruntun juga dapat!",
       earnShort: "Lewati 🚩 / 2x beruntun",
-      tiles: { 5: "flag", 10: "flag", 15: "flag", 20: "flag", 25: "flag", 30: "flag", 35: "flag", 7: "lava", 23: "lava", 33: "lava", 12: "rainbow", 27: "rainbow" },
+      tiles: { 5: "flag", 10: "flag", 15: "flag", 20: "flag", 25: "flag", 7: "lava", 18: "lava", 27: "lava", 12: "rainbow", 22: "rainbow" },
       start: "🛶", finish: "🏯", music: "quiz",
     },
     space: {
@@ -80,7 +80,7 @@
       skills: ["freeze", "bomb", "hole", "swap", "rocket", "star", "shield", "clue"],
       earn: "streak", earnText: "🔥 <b>3x benar beruntun</b> atau <b>benar soal HOTS</b> = dapat 1 skill.",
       earnShort: "3x beruntun / benar HOTS",
-      tiles: { 8: "worm", 19: "meteor", 24: "worm", 31: "meteor", 37: "meteor" },
+      tiles: { 6: "worm", 14: "meteor", 18: "worm", 24: "meteor", 28: "meteor" },
       start: "🚀", finish: "🛸", music: "quiz",
     },
   };

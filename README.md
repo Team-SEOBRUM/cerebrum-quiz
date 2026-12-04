@@ -16,7 +16,7 @@ Ada juga **🎯 Main Solo** untuk latihan sendiri tanpa PIN.
 Saat klik **Jadi Host**, pilih salah satu:
 - **🏆 Quiz Interaktif** — 4 sesi bertopik × 15 soal (bisa 5/10/15), tiap sesi soal baru & juara 1-2-3 sendiri, lalu juara umum:
   1. 🧠 Product Knowledge · 2. 🎓 UTBK · 3. 🏛️ CPNS · 4. 🔎 SEO. Soal diatur lewat field `cat` di `questions.js` (pk/utbk/cpns/seo).
-- **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 40 petak; pertama sampai 🏁 menang.
+- **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak; pertama sampai 🏁 menang.
   Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,
   cara dapat skill & petak spesial sendiri (`mapart.js`). Sebelum mulai, layar host & HP menjelaskan setiap skill + contohnya.
   | Peta | Cara dapat skill | Skill | Petak spesial |
@@ -50,6 +50,8 @@ diambil dari bank soal tiap aplikasi, dan soal 📦 Product Knowledge dibuat dar
 - ⏩ **Lanjut otomatis**: penjelasan, papan peringkat/peta, dan pergantian sesi berlanjut sendiri dengan hitung mundur di tombol host
   (host tetap bisa klik lebih cepat atau tekan **⏸ Jeda**). Di Balapan Peta & Duel Penulis ada **waktu pakai skill 15 detik** sebelum
   soal berikutnya, dengan bilah hitung mundur di HP peserta.
+- 📜 **Riwayat skill lawan**: di HP, tombol 🏆 punya tab **Riwayat skill** (siapa memakai skill apa ke siapa, di soal ke berapa).
+  Tanda merah menunjukkan jumlah skill baru yang dipakai lawan; skill yang mengenai kamu disorot.
 - 🔢 **Nomor soal** ("SOAL n / total") di layar host & HP, latar berbeda tiap soal, dan stiker meme lucu (orisinal) di setiap soal.
 - 🔀 **Urutan pilihan A/B/C/D diacak berbeda untuk setiap peserta**; panjang pilihan diseimbangkan agar "jawaban terpanjang pasti benar" tidak berlaku.
 - 🏆 **Papan peringkat di HP**: tombol Peringkat melayang (tersembunyi saat menjawab) + peringkat setelah tiap soal.

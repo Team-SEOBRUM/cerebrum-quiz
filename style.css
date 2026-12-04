@@ -927,3 +927,21 @@ body:has(.picker) .lb-fab, body:has(#fx.show) .lb-fab { display: none !important
 @keyframes abIn { from { opacity: 0; transform: translate(-50%, -10px); } }
 .auto-bar { top: auto; bottom: 96px; white-space: nowrap; font-size: 12.5px; padding: 6px 12px 8px; border-radius: 99px; }
 .auto-pause { border: 2px solid rgba(255,255,255,.5) !important; color: #fff !important; padding: 10px 16px !important; font-size: 14px !important; }
+
+/* ===== Riwayat skill ===== */
+.fab-dot { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: #ff3b5c; color: #fff; font-size: 11px; font-weight: 800; font-style: normal; display: grid; place-items: center; box-shadow: 0 0 0 2px #000; }
+.fab-dot[hidden] { display: none; }
+.lbtab .fab-dot { position: static; display: inline-grid; margin-left: 4px; box-shadow: none; }
+.lbtabs { display: flex; gap: 6px; margin-bottom: 10px; }
+.lbtab { flex: 1; border: 0; border-radius: 12px; padding: 10px 6px; font: inherit; font-weight: 800; font-size: 14px; background: rgba(255,255,255,.08); color: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.lbtab.on { background: var(--accent); color: var(--ink); }
+.skhist { display: flex; flex-direction: column; gap: 8px; }
+.skh { display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.06); text-align: left; }
+.skh.me { background: rgba(212,255,58,.12); }
+.skh.tome { background: rgba(255,59,92,.16); box-shadow: inset 3px 0 0 #ff3b5c; }
+.skh-i { font-size: 26px; line-height: 1; }
+.skh-t { flex: 1; font-size: 13.5px; line-height: 1.35; }
+.skh-t .avt { font-size: 12px; margin: 0 2px 0 0; }
+.skh-t small { display: block; opacity: .7; font-size: 12px; margin-top: 2px; }
+.skh-q { font-size: 11px; opacity: .6; white-space: nowrap; }
+body:has(.picker) .auto-bar { display: none; }

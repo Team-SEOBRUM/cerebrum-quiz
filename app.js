@@ -582,6 +582,7 @@
         this.players.set(key, p); this._newKey = key;
         conn.send({ t: "joined", ok: true, name: p.name, av: p.av, score: p.score, started: this.phase !== "lobby", rejoin });
         if (rejoin) toast(`🔄 ${p.name} kembali bergabung`);
+        if (rejoin && (this.skHist || []).length) conn.send({ t: "skhist", h: this.skHist });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
         else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         return;
@@ -639,6 +640,7 @@
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       if (this._auto) { clearInterval(this._auto.id); this._auto = null; }
+      this.skHist = [];
       Room.state.clear(); Room.mount(document.getElementById("room"), null);
       this.drawPlayers();
       Music.start("lobby");
@@ -657,6 +659,13 @@
         this.players.delete(p.key); this.drawPlayers();
       });
       this.roomRoster();
+    },
+    // Riwayat skill: dicatat host & dikirim ke semua HP agar peserta bisa melihat skill yang dipakai lawan
+    logSkill(p, sk, t, text, blocked = false) {
+      this.skHist = this.skHist || [];
+      this.skHist.unshift({ n: p.name, av: p.av, i: sk.icon, s: sk.name, to: t || null, q: this.qi + 1, x: text, b: !!blocked });
+      this.skHist = this.skHist.slice(0, 40);
+      try { this.peer && this.peer.broadcast({ t: "skhist", h: this.skHist }); } catch {}
     },
     // Lanjut otomatis: tombol #nextBtn diklik sendiri setelah hitung mundur (host tidak perlu menekan).
     // key sama -> hitungan tidak di-reset saat layar digambar ulang (mis. ada pemain memakai skill).
@@ -1404,6 +1413,9 @@
       if (!msg || typeof msg !== "object") return;
       if (/^r(roster|w|e|p)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
+      if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }
+      if (msg.t === "getready" || msg.t === "lobby") this.skHistUpd([]);
+      if (msg.t === "getready") this.gameMode = msg.mode || "";
       if (["question", "clue", "getready", "session", "end", "lobby", "mintro"].includes(msg.t)) this.autoBar(null);
       if (msg.t === "joined" && msg.ok) this.roomOn = !msg.started;
       else if (msg.t === "lobby") this.roomOn = true;
@@ -1435,16 +1447,42 @@
       const b = document.createElement("button"); b.id = "lbFab"; b.className = "lb-fab"; b.innerHTML = "🏆<small>Peringkat</small>";
       b.onclick = () => this.lbOpen(); document.body.appendChild(b);
     },
-    lbOpen() {
+    skHistUpd(h) {
+      const prev = (this.skHist || []).length;
+      this.skHist = Array.isArray(h) ? h : [];
+      const mine = (e) => e.n === this.name;
+      const fresh = this.skHist.slice(0, Math.max(0, this.skHist.length - prev)).filter((e) => !mine(e)).length;
+      this.skUnseen = this.skHist.length ? (this.skUnseen || 0) + fresh : 0;
+      if (document.getElementById("skList")) { this.skUnseen = 0; document.getElementById("skList").innerHTML = this.skHistHtml(); }
+      const f = document.getElementById("lbFab");
+      if (f) { let d = f.querySelector(".fab-dot"); if (!d) { d = document.createElement("i"); d.className = "fab-dot"; f.appendChild(d); } d.textContent = this.skUnseen > 9 ? "9+" : this.skUnseen; d.hidden = !this.skUnseen; }
+    },
+    skHistHtml() {
+      const h = this.skHist || [];
+      if (!h.length) return `<p class="muted" style="text-align:center">Belum ada yang memakai skill. Riwayatnya akan muncul di sini 🕵️</p>`;
+      return h.map((e) => {
+        const me = e.n === this.name, toMe = e.to === this.name;
+        return `<div class="skh${me ? " me" : ""}${toMe ? " tome" : ""}"><span class="skh-i">${e.i}</span><span class="skh-t"><b>${avHtml(e.av)} ${esc(e.n)}${me ? " (kamu)" : ""}</b> pakai <b>${esc(e.s)}</b>${e.to ? ` ➜ ${toMe ? "<u>kamu</u>" : esc(e.to)}` : ""}${e.b ? " · 🛡️ ditahan" : ""}<small>${esc(e.x || "")}</small></span><span class="skh-q">Soal ${e.q}</span></div>`;
+      }).join("");
+    },
+    lbOpen(tab) {
       const rows = this.lbRows || [];
-      const old = document.getElementById("lbSheet"); if (old) { old.remove(); return; }
+      const old = document.getElementById("lbSheet"); if (old) { old.remove(); if (!tab) return; }
+      if (!tab) tab = this.skUnseen && !rows.length ? "sk" : "lb";
       const ov = document.createElement("div"); ov.className = "picker"; ov.id = "lbSheet";
       const isMap = rows.length && rows[0].pos != null && rows[0].sc == null;
       const list = !rows.length ? `<p class="muted" style="text-align:center">Peringkat muncul setelah soal pertama selesai 😉</p>`
         : isMap ? `<div class="lb">${rows.map((r, i) => `<div class="lb-row${r.n === this.name ? " me" : ""}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}${r.n === this.name ? " · kamu" : ""}</span><span class="mv same">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}</span><span class="lb-right"><span class="lb-score">${r.pos}</span><small class="lb-gap">petak</small></span></div>`).join("")}</div>`
         : boardHtml(rows);
-      ov.innerHTML = `<div class="picker-card"><h3>🏆 Papan Peringkat ${this.lbQ ? `<small>${esc(this.lbQ)}</small>` : ""}</h3>${list}<button class="btn ghost" id="lbClose">Tutup</button></div>`;
+      const hasSk = (this.skHist || []).length || this.gameMode === "map" || this.wInv !== undefined;
+      if (tab === "sk") this.skUnseen = 0;
+      const unseen = this.skUnseen || 0;
+      ov.innerHTML = `<div class="picker-card">${hasSk ? `<div class="lbtabs"><button class="lbtab${tab === "lb" ? " on" : ""}" data-t="lb">🏆 Peringkat</button><button class="lbtab${tab === "sk" ? " on" : ""}" data-t="sk">📜 Riwayat skill${unseen ? ` <i class="fab-dot">${unseen}</i>` : ""}</button></div>` : ""}
+        ${tab === "sk" ? `<h3>📜 Riwayat Skill <small>siapa memakai apa ke siapa</small></h3><div class="skhist" id="skList">${this.skHistHtml()}</div>` : `<h3>🏆 Papan Peringkat ${this.lbQ ? `<small>${esc(this.lbQ)}</small>` : ""}</h3>${list}`}
+        <button class="btn ghost" id="lbClose">Tutup</button></div>`;
       document.body.appendChild(ov); Sfx.tick();
+      if (tab === "sk") this.skHistUpd(this.skHist);
+      ov.querySelectorAll(".lbtab").forEach((b) => b.onclick = () => this.lbOpen(b.dataset.t));
       ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
       document.getElementById("lbClose").onclick = () => ov.remove();
     },

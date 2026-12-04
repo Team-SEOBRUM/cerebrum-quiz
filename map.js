@@ -11,7 +11,7 @@
   if (!C) return;
   const { Host, Player, render, esc, avHtml, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, calcPoints, MEDALS, READ_SECS, readThenCountdown, explainOf, explainHtml, fx, hostQDecor } = C;
 
-  const GOAL = 40;      // petak tujuan (30 soal: pemain dominan butuh ±20 soal)
+  const GOAL = 30;      // petak tujuan (maks 30 soal: pemain dominan butuh ±15 soal)
   const NQ = 30;        // jumlah soal
   const NHOTS = 8;      // soal HOTS per game
   const MAX_INV = 3;    // kapasitas tas senjata/skill
@@ -487,6 +487,7 @@
     fx({ icon: sk.icon, title: t ? `${p.name} ➜ ${t.name}` : sk.eff === "quake" ? `${p.name} ➜ semua lawan` : p.name, sub: `${sk.icon} ${sk.name}${kind === "blocked" ? " — ditahan Perisai!" : ""}`, kind });
     this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, used: k, target: t ? t.name : sk.eff === "quake" ? "semua lawan" : null, blocked: kind === "blocked" });
     this.mFeed(text, true);
+    this.logSkill(p, sk, t ? t.name : sk.eff === "quake" ? "semua lawan" : null, text, kind === "blocked");
     if (this.phase === "board") this.mBoard();
     else { const rows = this.mRows(); for (const x of this.players.values()) this.send(x, { t: "mrows", rows, pos: x.pos }); }
   };

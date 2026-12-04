@@ -162,6 +162,7 @@
       announce(t && kind !== "buff" && kind !== "shield" ? `${p.name} ➜ ${t.name}` : p.name, `${sk.icon} ${sk.name}${kind === "blocked" ? " — ditahan Perisai!" : ""}`);
       h.send(p, { t: "winv", inv: p.inv, used: k, target: t ? t.name : null, blocked: kind === "blocked", shield: p.shield, dbl: p.dbl, cutNext: p.cutNext, score: p.score });
       feedPush(h, text);
+      h.logSkill(p, sk, t ? t.name : null, text, kind === "blocked");
       if (rerender && h.phase === "leaderboard") { for (const x of h.players.values()) x.move = 0; h.lastPrev = null; h.leaderboard(); }
     },
   };
