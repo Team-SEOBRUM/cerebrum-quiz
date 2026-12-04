@@ -132,6 +132,10 @@
         () => this.emit("error", { type: "network" }),
       );
     }
+    // Pesan ke semua pemain sekaligus (1 publish, bukan 1 per pemain) — dipakai ruang tunggu interaktif
+    broadcast(m) {
+      if (this.client && this.id) this.client.publish(NS + this.id + "/all", enc(m), { qos: 0 });
+    }
     _announce() {
       if (!this.client) return;
       this.client.publish(NS + this.id + "/room", enc({ token: this.token, ts: Date.now() }), { qos: 1, retain: true });
@@ -157,7 +161,7 @@
     connect(hostId) {
       const base = NS + hostId;
       const cid = rid();
-      const upT = base + "/up/" + cid, downT = base + "/down/" + cid, roomT = base + "/room";
+      const upT = base + "/up/" + cid, downT = base + "/down/" + cid, roomT = base + "/room", allT = base + "/all";
       const conn = new Conn(
         (m) => this.client && this.client.publish(upT, enc(m), { qos: 1 }),
         () => { if (this.client) { this.client.publish(upT, enc({ t: "_bye" }), { qos: 1 }); setTimeout(() => this.destroy(), 300); } },
@@ -194,12 +198,13 @@
               }
               return;
             }
+            if (topic === allT && m) { if (conn.open) conn.emit("data", m); return; }
             if (topic === downT && m) {
               if (m.t === "_close") { conn._drop(); return; }
               conn.emit("data", m);
             }
           });
-          client.subscribe([downT, roomT], { qos: 1 }, (err) => { if (err) this.emit("error", { type: "network" }); });
+          client.subscribe({ [downT]: { qos: 1 }, [roomT]: { qos: 1 }, [allT]: { qos: 0 } }, (err) => { if (err) this.emit("error", { type: "network" }); });
           this._ping = setInterval(() => { if (conn.open) client.publish(upT, enc({ t: "_ping" }), { qos: 0 }); }, PING_MS);
           // Putus sambungan broker di tengah game -> anggap koneksi terputus (pemain bisa sambung lagi)
           client.on("connect", () => { if (!first) conn._drop(); first = false; });

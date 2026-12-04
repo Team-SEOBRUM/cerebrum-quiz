@@ -367,6 +367,7 @@
     requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar").forEach((b) => b.style.height = `calc(${b.dataset.h}% - 70px)`), 50));
     Sfx.gong();
     document.getElementById("nextBtn").onclick = () => this.mBoard();
+    this.autoNext("mrev:" + this.qi, 12);
   };
 
   Host.mFeed = function (text, loud = false) {
@@ -423,6 +424,7 @@
     for (const p of this.players.values()) p.prevPos = p.pos; // animasi lompat hanya sekali
     document.getElementById("nextBtn").onclick = () => (done ? this.mFinish() : this.mNext());
     for (const p of this.players.values()) this.send(p, this.mBoardMsg(p, rows));
+    if (!done) this.autoNext("mboard:" + this.qi, 15, true);
   };
 
   // Pemain memakai senjata/skill

@@ -44,6 +44,12 @@ Bank soal `questions-apps.js` (+ logo `assets/apps/`) dibangun otomatis dari eks
 diambil dari bank soal tiap aplikasi, dan soal 📦 Product Knowledge dibuat dari data produk (penyelenggara, tahapan, jumlah soal, waktu).
 
 ## Fitur di semua mode
+- 🛋️ **Ruang tunggu interaktif**: setelah peserta klik "Oke, gas! 🚀", mereka masuk ruang tunggu bersama. Tap/klik lantai untuk
+  menggerakkan karakter (jalan-jalan), tap karakter teman untuk menyapa (👋 muncul notifikasi di HP teman), dan kirim emote/sapaan cepat.
+  Ruangan yang sama tampil di layar host. Gerakan dikirim lewat satu topik siaran (`/all`) agar ringan untuk banyak pemain.
+- ⏩ **Lanjut otomatis**: penjelasan, papan peringkat/peta, dan pergantian sesi berlanjut sendiri dengan hitung mundur di tombol host
+  (host tetap bisa klik lebih cepat atau tekan **⏸ Jeda**). Di Balapan Peta & Duel Penulis ada **waktu pakai skill 15 detik** sebelum
+  soal berikutnya, dengan bilah hitung mundur di HP peserta.
 - 🔢 **Nomor soal** ("SOAL n / total") di layar host & HP, latar berbeda tiap soal, dan stiker meme lucu (orisinal) di setiap soal.
 - 🔀 **Urutan pilihan A/B/C/D diacak berbeda untuk setiap peserta**; panjang pilihan diseimbangkan agar "jawaban terpanjang pasti benar" tidak berlaku.
 - 🏆 **Papan peringkat di HP**: tombol Peringkat melayang (tersembunyi saat menjawab) + peringkat setelah tiap soal.
