@@ -36,6 +36,14 @@ Saat klik **Jadi Host**, pilih salah satu:
   pemenang lalu jadi penonton (tidak ikut menjawab) di sesi berikutnya, jadi 1 game selalu punya 3 pemenang berbeda. Poin dihitung per sesi.
   Setiap soal punya ilustrasi SVG; soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
 
+## Soal SEO Mastery
+Pilihan **🔎 SEO Mastery** di layar pilih soal (Quiz Interaktif & Balapan Peta) berisi 120 soal SEO (`questions-seo.js`, dimuat saat dibutuhkan):
+- **5 topik** yang bisa dikombinasikan: ✍️ Penulisan Artikel · 🖥️ Website & Landing Page · ⚙️ SEO Technical · 🧰 Tools SEO · 🔗 SEO On-Page & Off-Page.
+- **4 level**: 🟢 Easy · 🔵 Normal · 🟠 Hard · 🔴 Master (6 soal per topik per level).
+- Quiz Interaktif: tiap level yang dipilih menjadi 1 sesi berurutan (Easy ×1 → Normal ×1,25 → Hard ×1,5 → Master ×2).
+- Balapan Peta: soal makin sulit seiring permainan; soal Hard/Master menjadi soal 🔥 HOTS.
+- Setiap soal punya penjelasan, dan panjang pilihan jawaban diseimbangkan (jawaban terpanjang tidak selalu benar).
+
 ## Soal per aplikasi
 Setelah memilih **Quiz Interaktif** atau **Balapan Peta**, host memilih sumber soal: **soal bawaan** atau salah satu aplikasi
 (Cerebrum, JadiASN, JadiPPPK, JadiBUMN, JadiSekdin, JadiOJK, JadiPCPM, JadiPrajurit, JagoTPA, TOEFL Academy, JagoUKP, JadiPPG, Psikotes Kerja),

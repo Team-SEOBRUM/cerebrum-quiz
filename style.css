@@ -945,3 +945,13 @@ body:has(.picker) .lb-fab, body:has(#fx.show) .lb-fab { display: none !important
 .skh-t small { display: block; opacity: .7; font-size: 12px; margin-top: 2px; }
 .skh-q { font-size: 11px; opacity: .6; white-space: nowrap; }
 body:has(.picker) .auto-bar { display: none; }
+
+/* ===== SEO Mastery ===== */
+.appcard.seo-pro { border-color: var(--accent) !important; box-shadow: 0 0 0 2px var(--accent); }
+.lvlist { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.lvchip.on.lv-easy { background: #1f9d55; color: #fff; }
+.lvchip.on.lv-normal { background: #2563eb; color: #fff; }
+.lvchip.on.lv-hard { background: #ea7a12; color: #fff; }
+.lvchip.on.lv-master { background: #d6293e; color: #fff; }
+.typechip:not(.on) { color: #9a9a9a; }
+.lvchip.on small { color: rgba(255,255,255,.85); }

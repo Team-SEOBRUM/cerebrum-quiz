@@ -63,13 +63,17 @@
   // 22 soal reguler + 8 HOTS yang disebar merata (± tiap 4 soal)
   function buildMapDeck(src) {
     let hotsPool = window.HOTS || [], regPool = window.QUESTIONS || [];
-    if (src && window.APP_BANK) {
-      const pool = window.APP_BANK.q.filter((q) => src.types.includes(q.cat));
-      hotsPool = pool.filter((q) => q.lv === "sulit"); regPool = pool.filter((q) => q.lv !== "sulit");
+    const HARD = ["sulit", "hard", "master"], LVO = { easy: 0, mudah: 0, normal: 1, sedang: 1, hard: 2, sulit: 2, master: 3 };
+    if (src && (src.pool || window.APP_BANK)) {
+      const pool = src.pool || window.APP_BANK.q.filter((q) => src.types.includes(q.cat));
+      hotsPool = pool.filter((q) => HARD.includes(q.lv)); regPool = pool.filter((q) => !HARD.includes(q.lv));
       if (!regPool.length) { regPool = hotsPool; hotsPool = []; }
     }
     const hots = shuffle(hotsPool).slice(0, NHOTS).map((q) => ({ ...shuffleOpts(q), hots: true }));
-    const reg = shuffle(regPool).slice(0, NQ - hots.length).map(shuffleOpts);
+    let reg = shuffle(regPool).slice(0, NQ - hots.length);
+    if (src && src.levels) reg.sort((a, b) => (LVO[a.lv] ?? 1) - (LVO[b.lv] ?? 1)); // SEO: makin lama makin sulit
+    reg = reg.map(shuffleOpts);
+    if (src && src.levels) hots.sort((a, b) => (LVO[a.lv] ?? 2) - (LVO[b.lv] ?? 2));
     const gap = NQ / Math.max(1, hots.length);
     const slots = new Set(hots.map((_, i) => Math.min(NQ - 1, Math.round(gap * i + gap - 1))));
     const deck = [];

@@ -14,17 +14,26 @@
     document.head.appendChild(s);
   }));
 
+  let loadingSeo = null;
+  const loadSeo = () => window.SEO_BANK ? Promise.resolve(window.SEO_BANK) : (loadingSeo = loadingSeo || new Promise((res, rej) => {
+    const s = document.createElement("script"); s.src = "questions-seo.js?v=1"; s.onload = () => res(window.SEO_BANK); s.onerror = () => { loadingSeo = null; rej(new Error("gagal memuat")); };
+    document.head.appendChild(s);
+  }));
+  const LV_MULT = { easy: 1, normal: 1.25, hard: 1.5, master: 2 };
+
   // Langkah: pilih aplikasi → pilih jenis soal → lanjut
   Host.pickSource = async function (modeLabel, onDone, onBack) {
     render(`<div class="center"><div class="spinner"></div><p>Memuat bank soal…</p></div>`);
-    let bank;
-    try { bank = await loadBank(); } catch { toast("Bank soal aplikasi gagal dimuat — memakai soal bawaan."); this.src = null; return onDone(); }
+    let bank, seo = null;
+    try { [bank, seo] = await Promise.all([loadBank(), loadSeo().catch(() => null)]); } catch { toast("Bank soal aplikasi gagal dimuat — memakai soal bawaan."); this.src = null; return onDone(); }
+    const seoN = seo ? seo.q.length : 0;
     const apps = bank.apps.filter((a) => a.types.length);
     render(`
       <div class="center" style="justify-content:flex-start;padding-top:24px">
         <div class="kicker">${modeLabel} · pilih soal</div>
         <h1 class="logo" style="font-size:clamp(28px,4vw,46px)">Soal dari <span class="hl">aplikasi</span> apa?</h1>
         <div class="appgrid">
+          <button class="appcard seo-pro" data-s="seo-pro"><span class="app-logo def">🔎</span><b>SEO Mastery</b><small>${seoN} soal · 5 topik SEO · level Easy, Normal, Hard, Master</small></button>
           <button class="appcard def" data-s=""><span class="app-logo def">⭐</span><b>Soal bawaan</b><small>Product Knowledge, UTBK, CPNS, SEO${modeLabel.includes("Peta") ? " + HOTS dengan clue" : ""}</small></button>
           ${apps.map((a) => `<button class="appcard" data-s="${a.slug}"><img class="app-logo" src="${a.logo}" alt="" loading="lazy"><b>${esc(a.nama)}</b><small>${a.types.reduce((n, t) => n + t.n, 0)} soal · ${a.types.map((t) => esc(t.nama)).join(", ")}</small></button>`).join("")}
         </div>
@@ -33,6 +42,7 @@
     document.querySelectorAll(".appcard").forEach((b) => b.onclick = () => {
       Sfx.tick();
       if (!b.dataset.s) { this.src = null; return onDone(); }
+      if (b.dataset.s === "seo-pro") { if (!seo) { toast("Soal SEO gagal dimuat, coba lagi."); return; } return this.pickSeo(seo, modeLabel, onDone, () => this.pickSource(modeLabel, onDone, onBack)); }
       this.pickTypes(apps.find((a) => a.slug === b.dataset.s), modeLabel, onDone, () => this.pickSource(modeLabel, onDone, onBack));
     });
     document.getElementById("back").onclick = () => onBack ? onBack() : this.chooseMode();
@@ -71,11 +81,59 @@
     draw();
   };
 
+  // SEO Mastery: pilih topik (boleh dikombinasikan) + level kesulitan
+  Host.pickSeo = function (seo, modeLabel, onDone, onBack) {
+    const onT = new Set(seo.topics.map((t) => t.k)), onL = new Set(seo.levels.map((l) => l.k));
+    const pool = () => seo.q.filter((q) => onT.has(q.cat) && onL.has(q.lv));
+    const isQuiz = modeLabel.includes("Quiz");
+    const draw = () => {
+      const n = pool().length;
+      document.getElementById("tsum").innerHTML = !onT.size || !onL.size ? "Pilih minimal 1 topik dan 1 level"
+        : `${onT.size} topik × ${onL.size} level · <b>${n} soal</b> tersedia${isQuiz ? ` · tiap level jadi 1 sesi (Easy → Master, poin makin besar)` : ""}`;
+      document.getElementById("tgo").disabled = !onT.size || !onL.size || !n;
+      seo.levels.forEach((l) => { const el = document.querySelector(`.lvchip[data-k="${l.k}"] small`); if (el) el.textContent = `${seo.q.filter((q) => onT.has(q.cat) && q.lv === l.k).length} soal`; });
+    };
+    render(`
+      <div class="center" style="justify-content:flex-start;padding-top:24px">
+        <div class="kicker">${modeLabel} · SEO Mastery</div>
+        <h1 class="logo" style="font-size:clamp(26px,3.6vw,42px)">Soal <span class="hl">SEO</span></h1>
+        <p class="foot" style="margin:0;max-width:560px;text-align:center">Gabungkan topik sesukamu, lalu pilih level kesulitannya.</p>
+        <div class="card" style="max-width:560px;width:100%">
+          <b>Topik</b>
+          <div class="typelist">${seo.topics.map((t) => `<button class="typechip on" data-k="${t.k}"><span>${t.icon} ${esc(t.nama)}</span><small>${seo.q.filter((q) => q.cat === t.k).length} soal</small></button>`).join("")}</div>
+          <b>Level</b>
+          <div class="lvlist">${seo.levels.map((l) => `<button class="typechip lvchip on lv-${l.k}" data-k="${l.k}"><span>${l.icon} ${l.nama}</span><small></small></button>`).join("")}</div>
+          <div class="muted" id="tsum"></div>
+          <button class="btn green" id="tgo">Lanjut →</button>
+        </div>
+        <button class="btn ghost" id="back">← Pilih soal lain</button>
+      </div>`);
+    document.querySelectorAll(".typechip").forEach((b) => b.onclick = () => {
+      Sfx.tick(); const set = b.classList.contains("lvchip") ? onL : onT, k = b.dataset.k;
+      set.has(k) ? set.delete(k) : set.add(k); b.classList.toggle("on", set.has(k)); draw();
+    });
+    document.getElementById("tgo").onclick = () => {
+      const topics = seo.topics.filter((t) => onT.has(t.k)), levels = seo.levels.filter((l) => onL.has(l.k));
+      this.src = { app: "seo-pro", appName: "SEO Mastery", types: topics.map((t) => t.k), typeObjs: topics, levels, pool: pool(),
+        label: `SEO Mastery — ${topics.map((t) => t.nama).join(", ")} · ${levels.map((l) => l.nama).join("/")}` };
+      onDone();
+    };
+    document.getElementById("back").onclick = onBack;
+    draw();
+  };
+
   // Quiz Interaktif: pilih soal dulu; soal aplikasi → setiap jenis soal = 1 sesi
   const origClassic = Host.classicSetup;
   Host.classicSetup = function () {
     this.pickSource("🏆 Quiz Interaktif", () => {
       if (!this.src) return origClassic.call(this);
+      if (this.src.app === "seo-pro") {
+        const topics = this.src.typeObjs.map((t) => t.nama).join(", ");
+        const list = this.src.levels.map((l) => ({ cat: "lv:" + l.k, name: `Level ${l.nama}`, emoji: l.icon, mult: LV_MULT[l.k] || 1, desc: `SEO · ${topics}` }));
+        const pool = this.src.pool.map((q) => ({ ...q, cat: "lv:" + q.lv }));
+        this.mode = "classic"; setSessions(list, () => pool);
+        return settingsCard(`SEO <span class="hl">Mastery</span>`, "Buat Room →", (n, t) => { this.perSess = n; this.nQ = n * list.length; this.time = t; this.open(); }, { sessions: true });
+      }
       const MULT = [1, 1.25, 1.5, 2];
       const list = this.src.typeObjs.slice(0, 4).map((t, i) => ({ cat: t.k, name: t.nama, emoji: t.pk ? "📦" : ["📘", "📗", "📙", "📕"][i], mult: MULT[i], desc: `${this.src.appName} · ${t.nama}` }));
       this.mode = "classic"; setSessions(list, () => window.APP_BANK.q);
