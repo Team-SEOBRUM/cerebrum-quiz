@@ -419,7 +419,7 @@
       <div class="center">
         <img class="brand" src="assets/seobrum-logo.png" alt="SEOBRUM" />
         <div class="kicker">Product Knowledge Battle</div>
-        <h1 class="logo">Cerebrum <span class="hl">Quiz</span><small>Seberapa kenal kamu dengan aplikasi Cerebrum?</small></h1>
+        <h1 class="logo">Quiz Team <span class="hl">SEOBRUM</span><small>Seberapa jago kamu? Ayo buktikan!</small></h1>
         <form class="card" id="pinForm" autocomplete="off">
           <b>Masukkan PIN room</b>
           <input class="input" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="${esc(prefillPin)}" aria-label="PIN room" />
@@ -631,7 +631,7 @@
         </div>
         <div class="lobby-mid">
           <div class="count-badge"><span id="pCount">0</span> pemain</div>
-          <h1 class="logo" style="font-size:clamp(26px,4.4vw,46px)">Cerebrum <span class="hl">Quiz</span></h1>
+          <h1 class="logo" style="font-size:clamp(26px,4.4vw,46px)">Quiz Team <span class="hl">SEOBRUM</span></h1>
           <button class="btn green" id="nextBtn" disabled>Mulai →</button>
         </div>
         ${Room.html("host")}
@@ -1144,7 +1144,7 @@
       }).join("");
       render(`
         <div class="center" style="justify-content:flex-start;padding-top:28px">
-          <div class="title-pill">${this.mode === "seo" ? "Juara Umum SEO Squad 🔎" : "Juara Umum Cerebrum Quiz"}</div>
+          <div class="title-pill">${this.mode === "seo" ? "Juara Umum SEO Squad 🔎" : "Juara Umum Quiz Team SEOBRUM"}</div>
           ${this.podiumHtml(sorted, (p) => p.score)}
           ${SESS.length > 1 ? `<div class="champs">${champs}</div>` : ""}
           <div class="row">
