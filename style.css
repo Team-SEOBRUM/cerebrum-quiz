@@ -955,3 +955,11 @@ body:has(.picker) .auto-bar { display: none; }
 .lvchip.on.lv-master { background: #d6293e; color: #fff; }
 .typechip:not(.on) { color: #9a9a9a; }
 .lvchip.on small { color: rgba(255,255,255,.85); }
+
+/* ===== Kebun Teh ===== */
+body.t-tea:not([data-qbg]) { background: linear-gradient(160deg, #1f4a1a, #0a0a0a 70%); }
+.leafbar { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.leafbar span { font-size: 26px; filter: grayscale(1) opacity(.35); transition: .3s; }
+.leafbar span.on { filter: none; animation: leafPop .5s cubic-bezier(.2,1.6,.4,1); }
+.leafbar small { width: 100%; text-align: center; opacity: .75; }
+@keyframes leafPop { from { transform: scale(.3) rotate(-30deg); } }

@@ -56,7 +56,7 @@
     return `<div class="mapart t-${theme}${phone ? " phone" : ""}">${ART.svg(theme)}<div class="mlayer">${layer}</div></div>`;
   }
   const ensure = (p) => {
-    if (p.pos == null) Object.assign(p, { pos: 0, prevPos: 0, inv: [], shield: false, frozen: false, frozenNext: false, clueNext: false, correct: 0, score: p.score || 0, streak: 0, flags: 0 });
+    if (p.pos == null) Object.assign(p, { pos: 0, prevPos: 0, inv: [], shield: false, frozen: false, frozenNext: false, clueNext: false, correct: 0, score: p.score || 0, streak: 0, flags: 0, leaves: 0, dbl: false, mud: 0, seedAt: null, reflect: false });
     return p;
   };
 
@@ -178,7 +178,7 @@
   Host.mRows = function () {
     return [...this.players.values()].map(ensure)
       .sort((a, b) => (b === this.winner) - (a === this.winner) || b.pos - a.pos || b.score - a.score)
-      .map((p) => ({ k: p.key, n: p.name, av: p.av, pos: p.pos, inv: p.inv.slice(), sh: p.shield, fz: p.frozenNext, on: p.online }));
+      .map((p) => ({ k: p.key, n: p.name, av: p.av, pos: p.pos, inv: p.inv.slice(), sh: p.shield, fz: p.frozenNext, rf: !!p.reflect, mud: p.mud || 0, on: p.online }));
   };
 
   Host.mStart = function () {
@@ -306,7 +306,7 @@
       const a = this.answers.get(p.key);
       const ok = !!a && a.choice === q.c;
       const earned = []; let full = false; let steps = 0;
-      p.prevPos = p.pos;
+      p.prevPos = p.pos; p._dbl = p._mud = p._seed = false;
       const give = (why) => {
         if (p.inv.length < MAX_INV) { const k = randSkill(theme); p.inv.push(k); earned.push({ k, why }); } else full = true;
       };
@@ -318,7 +318,11 @@
         if (th.earn === "fast3" && top3.has(p)) give("fast");
         if (th.earn === "checkpoint" && p.streak % 2 === 0) give("streak2");
         if (q.hots && (th.earn === "streak" || th.earn === "treasure")) give("hots");
+        if (th.earn === "leaf") p.leaves = (p.leaves || 0) + 1 + (p === fastest ? 1 : 0) + (q.hots ? 1 : 0);
       } else if (!p.frozen) p.streak = 0;
+      if (p.mud > 0) { if (steps > 1) { steps = 1; p._mud = true; } p.mud--; }
+      else if (ok && p.dbl) { steps *= 2; p.dbl = false; p._dbl = true; } // Teh Hangat tetap disimpan kalau sedang becek
+      if (p.seedAt != null && this.qi >= p.seedAt) { steps += p.seedN || 4; p.seedAt = null; p._seed = true; this.mFeed(`🌱 Tunas teh ${p.name} tumbuh! Meloncat maju ${p.seedN || 4} petak.`); }
       p.pos = Math.min(GOAL, p.pos + steps);
       // petak spesial: hanya kalau baru saja bergerak
       p._tile = null;
@@ -330,12 +334,15 @@
           if (tf.d) p.pos = Math.max(0, Math.min(GOAL, p.pos + tf.d));
           if (tf.freeze) { if (p.shield) { p.shield = false; p._tile = "stopShield"; } else p.frozenNext = true; }
           if (tf.skill) give("treasure");
+          if (tf.leaves) p.leaves = (p.leaves || 0) + tf.leaves;
           this.mFeed(`${tf.icon} ${p.name} mendarat di ${tf.name}: ${tf.desc.toLowerCase()}${p._tile === "stopShield" ? " (ditahan perisai)" : ""}`);
         }
       }
+      if (th.earn === "leaf") while ((p.leaves || 0) >= 3 && p.inv.length < MAX_INV) { p.leaves -= 3; give("leaf"); }
+      if (th.earn === "leaf" && (p.leaves || 0) >= 3) { full = true; p.leaves = 3; }
       if (p.prevPos < GOAL && p.pos >= GOAL) reached.push(p);
-      p._r = { answered: !!a, correct: ok, steps, fastest: p === fastest, earned, full, frozen: !!p.frozen, tile: p._tile };
-      if (earned.length) this.mFeed(`🎁 ${p.name} dapat ${earned.map((e) => `${SKILLS[e.k].icon} ${SKILLS[e.k].name}`).join(" & ")} (${earned.map((e) => ({ hots: "benar HOTS", fast: "3 tercepat", flag: "pulau baru 🚩", treasure: "peti harta 💰", streak2: "2x beruntun" }[e.why] || "3x beruntun")).join(", ")})`);
+      p._r = { leaves: p.leaves || 0, dbl: !!p._dbl, mud: !!p._mud, seed: !!p._seed, answered: !!a, correct: ok, steps, fastest: p === fastest, earned, full, frozen: !!p.frozen, tile: p._tile };
+      if (earned.length) this.mFeed(`🎁 ${p.name} dapat ${earned.map((e) => `${SKILLS[e.k].icon} ${SKILLS[e.k].name}`).join(" & ")} (${earned.map((e) => ({ hots: "benar HOTS", fast: "3 tercepat", flag: "pulau baru 🚩", treasure: "peti harta 💰", streak2: "2x beruntun", leaf: "3 daun teh 🍃" }[e.why] || "3x beruntun")).join(", ")})`);
     }
     if (!this.winner && reached.length) {
       reached.sort((x, y) => (this.answers.get(x.key)?.elapsed ?? 99) - (this.answers.get(y.key)?.elapsed ?? 99));
@@ -345,7 +352,7 @@
     const rows = this.mRows();
     for (const p of this.players.values()) {
       this.send(p, {
-        t: "mresult", theme, ...p._r, right: q.a[q.c], exp: explainOf(q), hots: !!q.hots, pos: p.pos, goal: GOAL, streak: p.streak,
+        t: "mresult", theme, ...p._r, st: stOf(p), right: q.a[q.c], exp: explainOf(q), hots: !!q.hots, pos: p.pos, goal: GOAL, streak: p.streak,
         rank: rows.findIndex((r) => r.k === p.key) + 1, total: rows.length, inv: p.inv, shield: p.shield, rows, score: p.score,
         qn: this.qi + 1, nq: this.deck.length,
       });
@@ -395,7 +402,7 @@
   Host.mBoardMsg = function (p, rows) {
     return {
       t: "mboard", theme: this.mTheme || "space", pos: p.pos, goal: GOAL, rank: rows.findIndex((r) => r.k === p.key) + 1, total: rows.length,
-      inv: p.inv, shield: p.shield, frozenNext: p.frozenNext, clueNext: p.clueNext, rows, qn: this.qi + 1, nq: this.deck.length,
+      inv: p.inv, shield: p.shield, frozenNext: p.frozenNext, clueNext: p.clueNext, st: stOf(p), rows, qn: this.qi + 1, nq: this.deck.length,
       winner: this.winner ? this.winner.name : null,
     };
   };
@@ -416,7 +423,7 @@
             <h3>Posisi</h3>
             <div class="mrank">${rows.slice(0, 10).map((r, i) => `
               <div class="mrow${i === 0 ? " lead" : ""}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}</span>
-                <span class="mst">${r.sh ? "🛡️" : ""}${r.fz ? "❄️" : ""}${(r.inv || []).length ? `<small>${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
+                <span class="mst">${r.sh ? "🛡️" : ""}${r.rf ? "👒" : ""}${r.mud ? "🌧️" : ""}${r.fz ? "❄️" : ""}${(r.inv || []).length ? `<small>${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
               ${rows.length > 10 ? `<div class="muted" style="text-align:center">+${rows.length - 10} pemain lain</div>` : ""}
             </div>
             <h3>Kejadian</h3>
@@ -429,6 +436,32 @@
     document.getElementById("nextBtn").onclick = () => (done ? this.mFinish() : this.mNext());
     for (const p of this.players.values()) this.send(p, this.mBoardMsg(p, rows));
     if (!done) this.autoNext("mboard:" + this.qi, 15, true);
+  };
+
+  const stOf = (p) => ({ lv: p.leaves || 0, dbl: !!p.dbl, mud: p.mud || 0, seed: p.seedAt != null, rf: !!p.reflect });
+  Host.mSt = stOf;
+  // Efek serangan yang bisa dipantulkan (src = penyerang, dst = korban)
+  Host.mApplyAttack = function (sk, k, src, dst, move, finishCheck) {
+    if (sk.eff === "drain") {
+      move(dst, -sk.n); move(src, sk.n); finishCheck(src);
+      this.send(dst, { t: "hit", kind: "drain", by: src.name, pos: dst.pos, back: sk.n, skill: k });
+      return `${dst.name} mundur ${sk.n} petak (→ ${dst.pos}), ${src.name} maju ${sk.n} petak (→ ${src.pos}).`;
+    }
+    if (sk.eff === "mud") {
+      dst.mud = sk.n; this.send(dst, { t: "hit", kind: "mud", by: src.name, n: sk.n, skill: k });
+      return `Jalan ${dst.name} becek: ${sk.n} soal ke depan maksimal maju 1 petak.`;
+    }
+    if (sk.eff === "freeze") { dst.frozenNext = true; this.send(dst, { t: "hit", kind: "freeze", by: src.name, skill: k }); return `${dst.name} tidak bisa menjawab soal berikutnya.`; }
+    if (sk.eff === "back") { move(dst, -sk.n); this.send(dst, { t: "hit", kind: "bomb", by: src.name, pos: dst.pos, back: sk.n, skill: k }); return `${dst.name} mundur ${sk.n} petak → petak ${dst.pos}.`; }
+    if (sk.eff === "steal") {
+      const j = Math.floor(Math.random() * dst.inv.length), got = dst.inv.splice(j, 1)[0];
+      if (src.inv.length < MAX_INV) src.inv.push(got);
+      this.send(dst, { t: "hit", kind: "steal", by: src.name, got, skill: k });
+      this.send(dst, { t: "inv", inv: dst.inv, pos: dst.pos, shield: dst.shield, clueNext: dst.clueNext });
+      this.send(src, { t: "inv", inv: src.inv, pos: src.pos, shield: src.shield, clueNext: src.clueNext });
+      return `${src.name} mendapat ${SKILLS[got].icon} ${SKILLS[got].name} dari ${dst.name}.`;
+    }
+    return "";
   };
 
   // Pemain memakai senjata/skill
@@ -445,12 +478,28 @@
       t = rows[0] || null;
       if (!t) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: "Tidak ada pemain di depanmu — skill disimpan dulu." }); return; }
     }
-    if (sk.eff === "steal" && !(t.inv || []).length && !t.shield) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: `${t.name} belum punya skill untuk diambil.` }); return; }
+    if (sk.eff === "copy") {
+      const last = (this.mLastSkills || []).find((x) => x.by !== p.key && x.k !== "poci");
+      if (!last) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: "Belum ada skill lawan yang bisa disalin — poci disimpan dulu." }); return; }
+      p._copy = last.k;
+    }
+    if (sk.eff === "steal" && !(t.inv || []).length && !t.shield && !t.reflect) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: `${t.name} belum punya skill untuk diambil.` }); return; }
     p.inv.splice(i, 1);
     let text, kind = sk.kind || "buff";
     const finishCheck = (x) => { if (x.pos >= GOAL && !this.winner) { this.winner = x; text += " 🏁 FINISH!"; } };
     const move = (x, d) => { x.prevPos = x.pos; x.pos = Math.max(0, Math.min(GOAL, x.pos + d)); };
-    if (t) {
+    let src = p, dst = t, reflected = false;
+    if (t && t.reflect && sk.target === "pick") {
+      t.reflect = false; reflected = true; src = t; dst = p;
+      this.send(t, { t: "hit", kind: "reflect", by: p.name, skill: k });
+    }
+    if (reflected && (sk.eff === "swap" || sk.eff === "steal" && !(p.inv || []).length)) {
+      kind = "blocked"; text = `👒 Caping ${t.name} memantulkan ${sk.icon} ${sk.name} dari ${p.name} — seranganmu gagal!`;
+    } else if (reflected) {
+      text = `👒 ${t.name} memantulkan ${sk.icon} ${sk.name} kembali ke ${p.name}! `;
+      text += this.mApplyAttack(sk, k, src, dst, move, finishCheck) || "";
+      kind = sk.kind || "bomb";
+    } else if (t) {
       if (t.shield && sk.target === "pick") {
         t.shield = false; kind = "blocked";
         text = `🛡️ Perisai ${t.name} menahan ${sk.icon} ${sk.name} dari ${p.name}!`;
@@ -468,6 +517,11 @@
         text = `${sk.icon} ${p.name} bertukar posisi dengan ${t.name}! (${p.name} → petak ${p.pos}, ${t.name} → petak ${t.pos})`;
         this.send(t, { t: "hit", kind: "swap", by: p.name, pos: t.pos, skill: k });
         finishCheck(p);
+      } else if (sk.eff === "drain" || sk.eff === "mud") {
+        text = `${sk.icon} ${p.name} memakai ${sk.name} ke ${t.name}! ` + this.mApplyAttack(sk, k, p, t, move, finishCheck);
+      } else if (sk.eff === "catch") {
+        p.prevPos = p.pos; p.pos = t.pos; kind = "buff";
+        text = `${sk.icon} ${p.name} naik ${sk.name} menyusul ${t.name} ke petak ${p.pos}!`; finishCheck(p);
       } else if (sk.eff === "steal") {
         const j = Math.floor(Math.random() * t.inv.length), got = t.inv.splice(j, 1)[0];
         if (p.inv.length < MAX_INV) p.inv.push(got);
@@ -485,11 +539,23 @@
       move(p, sk.n); p.shield = true; text = `${sk.icon} ${p.name} pakai ${sk.name}! Maju ${sk.n} petak + Perisai.`; finishCheck(p);
     } else if (sk.eff === "shield") {
       p.shield = true; kind = "shield"; text = `${sk.icon} ${p.name} memasang ${sk.name} (perisai).`;
+    } else if (sk.eff === "reflect") {
+      p.reflect = true; kind = "shield"; text = `${sk.icon} ${p.name} memakai ${sk.name}: serangan berikutnya akan dipantulkan!`;
+    } else if (sk.eff === "doubleNext") {
+      p.dbl = true; text = `${sk.icon} ${p.name} minum ${sk.name}: langkah jawaban benar berikutnya 2× lipat!`;
+    } else if (sk.eff === "seed") {
+      p.seedAt = this.qi + (["board", "reveal"].includes(this.phase) ? 2 : 1); p.seedN = sk.n;
+      text = `${sk.icon} ${p.name} menanam ${sk.name}: 2 soal lagi meloncat maju ${sk.n} petak.`;
+    } else if (sk.eff === "copy") {
+      const c = SKILLS[p._copy]; if (p.inv.length < MAX_INV) p.inv.push(p._copy);
+      text = `${sk.icon} ${p.name} menuang ${sk.name} dan menyalin ${c.icon} ${c.name}!`; p._copy = null;
     } else {
       p.clueNext = true; text = `${sk.icon} ${p.name} menyiapkan ${sk.name}: 2 jawaban salah akan dihapus.`;
     }
     fx({ icon: sk.icon, title: t ? `${p.name} ➜ ${t.name}` : sk.eff === "quake" ? `${p.name} ➜ semua lawan` : p.name, sub: `${sk.icon} ${sk.name}${kind === "blocked" ? " — ditahan Perisai!" : ""}`, kind });
-    this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, used: k, target: t ? t.name : sk.eff === "quake" ? "semua lawan" : null, blocked: kind === "blocked" });
+    if (reflected || (t && t !== p)) this.send(t, { t: "inv", inv: t.inv, pos: t.pos, shield: t.shield, clueNext: t.clueNext, st: stOf(t) });
+    this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, st: stOf(p), used: k, target: t ? t.name : sk.eff === "quake" ? "semua lawan" : null, blocked: kind === "blocked" });
+    this.mLastSkills = [{ k, by: p.key }, ...(this.mLastSkills || [])].slice(0, 10);
     this.mFeed(text, true);
     this.logSkill(p, sk, t ? t.name : sk.eff === "quake" ? "semua lawan" : null, text, kind === "blocked");
     if (this.phase === "board") this.mBoard();
@@ -578,7 +644,7 @@
         return true;
       }
       case "inv":
-        this.inv = m.inv || []; this.pos = m.pos; this.shield = m.shield; this.clueNext = m.clueNext;
+        this.inv = m.inv || []; this.pos = m.pos; this.shield = m.shield; this.clueNext = m.clueNext; if (m.st) this.st = m.st;
         if (m.note) toast(m.note, 3500);
         if (m.used && SKILLS[m.used]) { const s = SKILLS[m.used]; fx({ icon: s.icon, title: m.target ? `${s.name} ➜ ${m.target}` : `${s.name} aktif!`, sub: m.blocked ? "Ditahan Perisai lawan 🛡️" : m.target ? "Terkirim!" : "", kind: m.target ? (m.blocked ? "blocked" : "launch") : "buff", ms: 1500 }); }
         this.mRefreshInv(); return true;
@@ -592,10 +658,15 @@
           quake: ["🌋", `Mundur ${m.back} petak!`, `${by} memicu letusan → petak ${m.pos}`, "bomb"],
           steal: ["🦜", "Skillmu dicuri!", `${by} mengambil ${SKILLS[m.got] ? SKILLS[m.got].icon + " " + SKILLS[m.got].name : "1 skill"} dari tasmu`, "magnet"],
           blocked: ["🛡️", "Serangan ditahan!", `Perisaimu menahan serangan ${by}`, "blocked"],
+          drain: ["🐛", `Disedot ${m.back} petak!`, `Ulat dari ${by} memakan langkahmu → petak ${m.pos}`, "magnet"],
+          mud: ["🌧️", "Jalanmu becek!", `${by} menurunkan hujan: ${m.n} soal ke depan maksimal maju 1 petak`, "freeze"],
+          reflect: ["👒", "Dipantulkan!", `Capingmu memantulkan serangan ${by} kembali kepadanya`, "blocked"],
         }[m.kind] || ["⚡", "Kena serangan!", by, "bomb"];
-        const own = SKILLS[m.skill]; if (own && m.kind !== "blocked" && m.kind !== "steal" && m.kind !== "quake") { T[0] = own.icon; T[1] = `${own.name}!`; }
+        const own = SKILLS[m.skill]; if (own && !["blocked", "steal", "quake", "reflect"].includes(m.kind)) { T[0] = own.icon; T[1] = `${own.name}!`; }
         if (m.pos != null) this.pos = m.pos;
         if (m.kind === "blocked") this.shield = false;
+        if (m.kind === "reflect" && this.st) this.st.rf = false;
+        if (m.kind === "mud") this.st = { ...(this.st || {}), mud: m.n };
         fx({ icon: T[0], title: T[1], sub: T[2], kind: T[3], ms: 2300 });
         try { navigator.vibrate && navigator.vibrate(m.kind === "blocked" ? 60 : [200, 80, 200]); } catch {}
         return true;
@@ -719,7 +790,9 @@
       const s = SKILLS[k];
       return `<button class="slot" data-i="${i}"><span class="si">${s.icon}</span><b>${s.name}</b><small>${s.desc}</small><span class="use">PAKAI</span></button>`;
     }).join("");
-    const status = [this.shield ? "🛡️ Perisai aktif" : "", this.clueNext ? "💡 Bocoran siap" : ""].filter(Boolean).join(" · ");
+    const st = this.st || {};
+    const status = [(this.theme === "tea") ? `🍃 Daun teh <b>${Math.min(3, st.lv || 0)}/3</b>` : "", this.shield ? "🛡️ Perisai aktif" : "", this.clueNext ? "💡 Bocoran siap" : "",
+      st.rf ? "👒 Caping siap memantul" : "", st.dbl ? "🍵 Langkah 2× siap" : "", st.mud ? `🌧️ Becek ${st.mud} soal` : "", st.seed ? "🌱 Tunas sedang tumbuh" : ""].filter(Boolean).join(" · ");
     return `<div class="inv" id="inv"><h3>🎒 Senjata & Skill <small>${inv.length}/${MAX_INV}</small></h3>${status ? `<div class="inv-status">${status}</div>` : ""}<div class="slots">${slots}</div></div>`;
   };
   Player.mBindInv = function () {
@@ -744,7 +817,7 @@
     ov.className = "picker"; ov.id = "picker";
     ov.innerHTML = `<div class="picker-card">
         <h3>${s.icon} ${s.name}: pilih target</h3><p class="muted">${s.desc}</p>
-        <div class="picker-list">${others.map((r) => `<button class="pk" data-k="${esc(r.k)}">${avHtml(r.av)} <span class="pkn">${esc(r.n)}</span><small>${r.sh ? "🛡️ " : ""}Petak ${r.pos}${(r.inv || []).length ? ` · 🎒 ${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}` : ""}</small></button>`).join("")}</div>
+        <div class="picker-list">${others.map((r) => `<button class="pk" data-k="${esc(r.k)}">${avHtml(r.av)} <span class="pkn">${esc(r.n)}</span><small>${r.sh ? "🛡️ " : ""}${r.rf ? "👒 memantul · " : ""}Petak ${r.pos}${(r.inv || []).length ? ` · 🎒 ${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}` : ""}</small></button>`).join("")}</div>
         <button class="btn ghost" id="pkCancel">Batal</button>
       </div>`;
     document.body.appendChild(ov);
@@ -775,7 +848,7 @@
 
   Player.mResult = function (m) {
     this.stopTimer && this.stopTimer();
-    this.pos = m.pos; this.inv = m.inv || []; this.shield = m.shield; this.score = m.score; this.mrows = m.rows || [];
+    this.pos = m.pos; this.inv = m.inv || []; this.shield = m.shield; this.score = m.score; this.mrows = m.rows || []; if (m.st) this.st = m.st;
     const ok = m.correct;
     const head = m.frozen ? { cls: "bad", emo: "❄️", title: "Beku", sub: "Kamu dibekukan lawan di soal ini." }
       : !m.answered ? { cls: "bad", emo: "😴", title: "Lewat", sub: "Kamu tidak menjawab." }
@@ -790,6 +863,10 @@
         ${head.sub ? `<div>${head.sub}</div>` : ""}
         ${ok ? `<div class="points-pill">+${m.steps} petak</div><div class="mini-top">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}
         ${m.tile && TILE_FX[m.tile] ? `<div class="earned${TILE_FX[m.tile].d < 0 || TILE_FX[m.tile].freeze ? " full" : ""}">${TILE_FX[m.tile].icon} ${TILE_FX[m.tile].name}: ${TILE_FX[m.tile].desc}</div>` : m.tile === "stopShield" ? `<div class="earned">🛑 STOP ditahan perisaimu!</div>` : ""}
+        ${m.dbl ? `<div class="earned">🍵 Teh Hangat: langkahmu 2× lipat!</div>` : ""}
+        ${m.mud ? `<div class="earned full">🌧️ Jalan becek: hanya maju 1 petak</div>` : ""}
+        ${m.seed ? `<div class="earned">🌱 Tunasmu tumbuh: meloncat maju!</div>` : ""}
+        ${(this.theme === "tea") && !(m.earned && m.earned.length) ? `<div class="leafbar">${[0, 1, 2].map((i) => `<span class="${i < Math.min(3, m.leaves || 0) ? "on" : ""}">🍃</span>`).join("")}<small>${Math.min(3, m.leaves || 0)}/3 daun · 3 daun = 1 skill</small></div>` : ""}
         ${m.earned && m.earned.length ? `<div class="earned">🎁 Dapat ${m.earned.map((e) => `${SKILLS[e.k].icon} <b>${SKILLS[e.k].name}</b>`).join(" & ")}!</div>` : ""}
         ${m.full ? `<div class="earned full">🎒 Tas penuh (maks ${MAX_INV}) — pakai senjatamu dulu!</div>` : ""}
         ${ok && !(m.earned && m.earned.length) && m.streak > 0 ? `<div>🔥 Beruntun ${m.streak}x${(this.theme || "space") === "space" ? ` · ${nextBonus} benar lagi dapat senjata` : ""}</div>` : ""}
@@ -807,7 +884,7 @@
   Player.mBoardView = function (m) {
     this.mrows = m.rows || [];
     if (this._picking) { this._pendingBoard = m; return; }
-    this.pos = m.pos; this.inv = m.inv || []; this.shield = m.shield; this.clueNext = m.clueNext;
+    this.pos = m.pos; this.inv = m.inv || []; this.shield = m.shield; this.clueNext = m.clueNext; if (m.st) this.st = m.st;
     render(`
       ${this.mTop(`<span>#${m.rank} dari ${m.total}</span>`)}
       <div class="p-board">

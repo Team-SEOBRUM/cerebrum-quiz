@@ -43,6 +43,14 @@
     pelangi: { icon: "🌈", name: "Jembatan Pelangi", eff: "fwdShield", n: 1, target: false, w: 10, kind: "buff", desc: "Maju 1 petak + dapat Perisai", ex: "Maju ke petak berikutnya sambil terlindungi." },
     kura: { icon: "🐢", name: "Cangkang Kura", eff: "shield", target: false, w: 12, kind: "shield", desc: "Menahan 1 serangan lawan", ex: "Batu longsor memantul dari cangkangmu." },
     ramal: { icon: "🔮", name: "Bola Ramal", eff: "clue", target: false, w: 13, kind: "buff", desc: "Hapus 2 jawaban salah di soal berikutnya", ex: "Bola ramal membisikkan 2 jawaban yang salah." },
+    // Kebun Teh — semua skill baru dengan efek unik
+    tehHangat: { icon: "🍵", name: "Teh Hangat", eff: "doubleNext", target: false, w: 15, kind: "buff", desc: "Jawaban benar berikutnya: langkahmu jadi 2× lipat", ex: "Biasanya maju 2 petak (benar + tercepat) → jadi 4 petak!" },
+    ulat: { icon: "🐛", name: "Ulat Daun", eff: "drain", n: 2, target: "pick", w: 15, kind: "magnet", desc: "Sedot 2 petak dari lawan: lawan mundur 2, kamu maju 2", ex: "Kamu di 10, Budi di 18 → kamu ke 12, Budi turun ke 16." },
+    hujan: { icon: "🌧️", name: "Hujan Deras", eff: "mud", n: 2, target: "pick", w: 15, kind: "freeze", desc: "Jalan lawan becek: 2 soal ke depan maksimal maju 1 petak", ex: "Citra menjawab benar & tercepat, tapi karena becek tetap cuma maju 1." },
+    caping: { icon: "👒", name: "Caping Pantul", eff: "reflect", target: false, w: 12, kind: "shield", desc: "Memantulkan serangan berikutnya kembali ke penyerang", ex: "Andi melempar 🐛 Ulat ke kamu → justru Andi yang tersedot!" },
+    lori: { icon: "🚂", name: "Lori Teh", eff: "catch", target: "auto", w: 11, kind: "buff", desc: "Naik lori menyusul ke petak pemain tepat di depanmu", ex: "Kamu di 9, pemain di depanmu di 15 → kamu ikut lori ke petak 15." },
+    poci: { icon: "🫖", name: "Poci Ajaib", eff: "copy", target: false, w: 10, kind: "buff", desc: "Menyalin skill terakhir yang dipakai lawan ke tasmu", ex: "Budi baru saja pakai 🌧️ Hujan Deras → poci memberimu Hujan Deras juga." },
+    tunas: { icon: "🌱", name: "Tunas Teh", eff: "seed", n: 4, target: false, w: 12, kind: "buff", desc: "Tanam tunas: 2 soal lagi kamu otomatis maju 4 petak", ex: "Ditanam di soal 5 → di soal 7 tunas tumbuh, kamu meloncat 4 petak." },
   };
 
   // ---------- Tema peta ----------
@@ -74,6 +82,15 @@
       tiles: { 5: "flag", 10: "flag", 15: "flag", 20: "flag", 25: "flag", 7: "lava", 18: "lava", 27: "lava", 12: "rainbow", 22: "rainbow" },
       start: "🛶", finish: "🏯", music: "quiz",
     },
+    tea: {
+      key: "tea", icon: "🍵", name: "Kebun Teh", tag: "PETIK",
+      blurb: "Menyusuri perbukitan kebun teh berkabut. Petik daun teh sebanyak-banyaknya untuk membuka skill!",
+      skills: ["tehHangat", "ulat", "hujan", "caping", "lori", "poci", "tunas"],
+      earn: "leaf", earnText: "🍃 <b>Petik daun teh</b>: jawaban benar = 1 daun (tercepat +1, HOTS +1). <b>Terkumpul 3 daun = 1 skill</b>. Mendarat di 🌿 Pucuk Teh = +2 daun.",
+      earnShort: "Kumpulkan 3 🍃 daun",
+      tiles: { 3: "pucuk", 6: "kabut", 9: "lori", 12: "pucuk", 15: "kabut", 17: "pucuk", 20: "lori", 23: "kabut", 25: "pucuk", 28: "kabut" },
+      start: "🧺", finish: "🏡", music: "quiz",
+    },
     space: {
       key: "space", icon: "🚀", name: "Galaksi Zathura", tag: "KLASIK",
       blurb: "Misi luar angkasa: terbang melewati planet dan meteor menuju pesawat induk.",
@@ -90,6 +107,9 @@
     uturn: { icon: "↩️", name: "Putar Balik", desc: "Mundur 1 petak", d: -1 },
     stop: { icon: "🛑", name: "STOP", desc: "Berhenti: tidak bisa menjawab soal berikutnya", freeze: true },
     treasure: { icon: "💰", name: "Peti Harta", desc: "Dapat 1 skill", skill: true },
+    pucuk: { icon: "🌿", name: "Pucuk Teh", desc: "Dapat 2 daun teh", leaves: 2 },
+    kabut: { icon: "🌫️", name: "Kabut Puncak", desc: "Tersesat di kabut, mundur 1 petak", d: -1 },
+    lori: { icon: "🛤️", name: "Rel Lori", desc: "Menumpang lori, maju 2 petak", d: 2 },
     whirl: { icon: "🌀", name: "Pusaran", desc: "Tersedot mundur 2 petak", d: -2 },
     flag: { icon: "🚩", name: "Pulau Baru", desc: "Dilewati = dapat 1 skill", pass: true },
     lava: { icon: "🔥", name: "Lava", desc: "Mundur 1 petak", d: -1 },
@@ -185,6 +205,20 @@
         g += best < 80 ? emo(x, y, sets[r][i % 4], 30) : emo(x, y, ["🐬", "⛵", "🐳", "🐠"][i % 4], 26);
       });
       g += emo(W - 60, 45, "🏯", 46);
+    } else if (theme === "tea") {
+      g += `<defs><linearGradient id="teaSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdeccf"/><stop offset="1" stop-color="#7fbf6a"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#teaSky)"/>`;
+      // bukit-bukit di kejauhan
+      g += `<path d="M0,120 Q160,30 330,110 T660,90 T1000,100 V0 H0 Z" fill="#e9f6ea"/><path d="M0,140 Q200,60 420,135 T1000,120 V160 H0 Z" fill="#a9d79a" opacity=".8"/>`;
+      // barisan perdu teh melengkung (terasering)
+      for (let r = 0; r < 26; r++) {
+        const y = 150 + r * 24, amp = 14 + (r % 3) * 4, ph = (r % 2) * 60;
+        g += `<path d="M-20,${y} Q${160 + ph},${y - amp} 340,${y} T700,${y} T1040,${y}" stroke="${r % 2 ? "#3f8f3a" : "#4fa646"}" stroke-width="15" fill="none" stroke-linecap="round" opacity=".95"/>`;
+        g += `<path d="M-20,${y + 9} Q${160 + ph},${y + 9 - amp} 340,${y + 9} T700,${y + 9} T1040,${y + 9}" stroke="#6b4a2b" stroke-width="2" fill="none" opacity=".25"/>`;
+      }
+      // kabut tipis
+      seed = 21; for (let i = 0; i < 7; i++) { const x = rnd() * W, y = 180 + rnd() * (H - 260); g += `<ellipse cx="${x}" cy="${y}" rx="${90 + rnd() * 80}" ry="16" fill="#fff" opacity=".35"/>`; }
+      DECOR_SPOTS.forEach(([x, y], i) => { const set = ["🍃", "👒", "🌿", "🧺", "🍃", "🏡", "🌳", "🐦", "🌿", "🍂"]; if (i % 2 === 0) g += emo(x, y, set[(i / 2) % set.length], 26); });
+      g += emo(80, 70, "⛰️", 54) + emo(900, 60, "🌄", 44) + emo(520, 52, "☁️", 38);
     } else {
       g += `<defs><radialGradient id="neb" cx="30%" cy="30%" r="80%"><stop offset="0" stop-color="#3b1d6e"/><stop offset=".6" stop-color="#140a33"/><stop offset="1" stop-color="#05030f"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="6"/></filter></defs><rect width="${W}" height="${H}" fill="url(#neb)"/>`;
       seed = 5; for (let i = 0; i < 140; i++) g += `<circle cx="${(rnd() * W).toFixed(0)}" cy="${(rnd() * H).toFixed(0)}" r="${(rnd() * 1.8 + .3).toFixed(1)}" fill="#fff" opacity="${(rnd() * .7 + .3).toFixed(2)}"/>`;
@@ -196,6 +230,7 @@
     if (theme === "city") return `<path d="${D}" stroke="#fff" stroke-width="78" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#4b5059" stroke-width="66" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#f7f7f7" stroke-width="3" fill="none" stroke-dasharray="14 14"/>`;
     if (theme === "pirate") return `<path d="${D}" stroke="#c0392b" stroke-width="7" fill="none" stroke-dasharray="16 12" stroke-linecap="round"/>`;
     if (theme === "island") return `<path d="${D}" stroke="#c9a66b" stroke-width="50" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#f6e7c1" stroke-width="42" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (theme === "tea") return `<path d="${D}" stroke="#7a5230" stroke-width="46" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#c9a06a" stroke-width="38" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#e6c896" stroke-width="2" fill="none" stroke-dasharray="3 12"/>`;
     return `<path d="${D}" stroke="#a855f7" stroke-width="40" fill="none" stroke-linecap="round" filter="url(#glow)" opacity=".8"/><path d="${D}" stroke="#2a1a55" stroke-width="30" fill="none" stroke-linecap="round"/><path d="${D}" stroke="#c4b5fd" stroke-width="2" fill="none" stroke-dasharray="4 10"/>`;
   }
   function tileArt(theme, t) {
@@ -209,6 +244,7 @@
     if (theme === "city") shape = `<rect x="${x - 25}" y="${y - 25}" width="50" height="50" rx="6" fill="#5b616b" stroke="#fff" stroke-width="3"/>`;
     else if (theme === "pirate") { const big = sp === "treasure"; shape = `<circle cx="${x}" cy="${y}" r="${big ? 27 : 21}" fill="${big ? "#ffd34d" : "#f7c948"}" stroke="${big ? "#a86b00" : "#b8860b"}" stroke-width="${big ? 5 : 3}"/><circle cx="${x}" cy="${y}" r="${big ? 19 : 14}" fill="none" stroke="#fff3" stroke-width="3"/>`; txtFill = "#5b3a00"; }
     else if (theme === "island") { shape = `<circle cx="${x}" cy="${y}" r="23" fill="#fffaf0" stroke="#b08a52" stroke-width="3"/>`; txtFill = "#6b4a1d"; }
+    else if (theme === "tea") { const pk = sp === "pucuk"; shape = `<circle cx="${x}" cy="${y}" r="${pk ? 26 : 23}" fill="${pk ? "#d9f99d" : "#f4fbe9"}" stroke="${pk ? "#3f8f3a" : "#5b8f3a"}" stroke-width="${pk ? 5 : 3}"/>`; txtFill = "#2f5a1f"; }
     else shape = `<circle cx="${x}" cy="${y}" r="23" fill="#120a2a" stroke="#c4b5fd" stroke-width="3"/>`;
     const sign = fxd ? (theme === "city"
       ? `<g transform="translate(${x + 30},${y - 34})">${sp === "stop" ? `<polygon points="-11,-5 -5,-11 5,-11 11,-5 11,5 5,11 -5,11 -11,5" fill="#d93025" stroke="#fff" stroke-width="2"/><text y="1" font-size="6.5" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">STOP</text>` : sp === "arrow" ? `<circle r="12" fill="#2f6fdb" stroke="#fff" stroke-width="2"/><path d="M-6,0 h10 M1,-5 l5,5 l-5,5" stroke="#fff" stroke-width="3" fill="none"/>` : `<rect x="-11" y="-11" width="22" height="22" rx="3" fill="#ffc928" stroke="#fff" stroke-width="2"/><path d="M3,6 v-8 a4,4 0 0 0 -8,0 v3 M-8,-1 l3,3 l3,-3" stroke="#222" stroke-width="2.4" fill="none"/>`}</g>`

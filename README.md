@@ -24,6 +24,7 @@ Saat klik **Jadi Host**, pilih salah satu:
   | 🏙️ Kota Balap | 3 penjawab benar tercepat tiap soal | 🚦 Lampu Merah · 🚧 Palang Jalan · 🚓 Tilang (curi skill) · 🏎️ Nitro · 🚕 Salip! · 🛞 Ban Cadangan · 🧭 GPS | ➡️ +1 · ↩️ −1 · 🛑 STOP |
   | 🏴‍☠️ Pulau Harta Karun | berhenti di petak 💰 / benar HOTS | 💥 Meriam · 🐙 Kraken · 🦜 Beo Pencuri · 🌀 Pusaran Laut · ⛵ Angin Buritan · ⚓ Jangkar · 🔭 Teropong | 💰 harta · 🌀 −2 |
   | 🌋 Kepulauan Ajaib | lewati bendera 🚩 pulau / 2x beruntun | 🌋 Letusan (semua lawan −1) · 🌨️ Badai Salju · 🌊 Ombak · 🪨 Longsor · 🌸 Sakura · 🌈 Pelangi · 🐢 Cangkang · 🔮 Bola Ramal | 🚩 · 🔥 −1 · 🌈 +2 |
+  | 🍵 Kebun Teh | kumpulkan 3 🍃 daun teh (benar +1, tercepat +1, HOTS +1, petak 🌿 +2) | 🍵 Teh Hangat (langkah 2×) · 🐛 Ulat Daun (sedot 2 petak) · 🌧️ Hujan Deras (lawan maks maju 1 selama 2 soal) · 👒 Caping Pantul (pantulkan serangan) · 🚂 Lori Teh (susul pemain di depan) · 🫖 Poci Ajaib (salin skill terakhir lawan) · 🌱 Tunas Teh (2 soal lagi maju 4) | 🌿 +2 daun · 🌫️ −1 · 🛤️ +2 |
   | 🚀 Galaksi Zathura | 3x beruntun / benar HOTS | ❄️ Freeze · 💣 Bom · 🕳️ Lubang Hitam · 🌀 Tukar Posisi · 🚀 Roket · ⭐ Bintang Jatuh · 🛡️ Perisai · 💡 Bocoran | 🌌 +2 · ☄️ −1 |
   Soal HOTS bawaan didahului layar **clue** (`questions-hots.js`). Skill lawan terlihat di peta & daftar posisi.
 
