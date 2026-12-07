@@ -337,7 +337,7 @@
   }
 
   // Waktu baca: soal tampil dulu READ_SECS detik (jawaban terkunci), baru timer menjawab berjalan
-  const READ_SECS = 5;
+  const READ_SECS = 0; // tanpa waktu baca: jawaban langsung bisa dipilih
   function readThenCountdown(readSecs, secs, onRead, onTick, onDone) {
     let stop = () => {}; let cancelled = false;
     if (readSecs > 0) {
@@ -347,11 +347,18 @@
         onRead(0);
         stop = countdown(secs, onTick, onDone);
       });
-    } else stop = countdown(secs, onTick, onDone);
+    } else { onRead(0); stop = countdown(secs, onTick, onDone); } // tanpa waktu baca: langsung buka jawaban
     return () => { cancelled = true; stop(); };
   }
   // Teks penjelasan jawaban benar (dipakai host & HP)
   const explainOf = (q) => q.e || q.f || "";
+  // Siapa benar / salah / tidak menjawab di soal ini (terlihat oleh semua)
+  const whoHtml = (w, me = null, cls = "") => {
+    if (!w) return "";
+    const nm = (n) => `<span class="wn${n === me ? " me" : ""}">${esc(n)}${n === me ? " (kamu)" : ""}</span>`;
+    const grp = (ico, t, arr, c) => arr && arr.length ? `<div class="wg ${c}"><b>${ico} ${t} <small>${arr.length}</small></b><div class="wl">${arr.map(nm).join("")}</div></div>` : "";
+    return `<div class="whoans ${cls}"><h3>👥 Jawaban semua pemain</h3>${grp("✅", "Benar", w.ok, "ok")}${grp("❌", "Salah", w.bad, "bad")}${grp("😴", "Tidak menjawab", w.none, "none")}${grp("❄️", "Dibekukan", w.fz, "none")}</div>`;
+  };
   const explainHtml = (right, text, cls = "") => `<div class="explain ${cls}">
       <div class="ex-right"><span>✅ Jawaban benar</span><b>${esc(right)}</b></div>
       ${text ? `<div class="ex-text"><span>💡 Penjelasan</span>${esc(text)}</div>` : ""}
@@ -832,7 +839,7 @@
       render(`
         <div class="q-head">${esc(q.q)}</div>
         <div class="q-mid">
-          <div class="timer reading" id="timer">📖${READ_SECS}</div>
+          <div class="timer${READ_SECS ? " reading" : ""}" id="timer">${READ_SECS ? "📖" + READ_SECS : this.time}</div>
           ${q.img && window.seoImg ? `<div class="q-img">${window.seoImg(q.img)}</div>` : `<div class="q-brain" aria-hidden="true"></div>`}
           <div class="ans-count"><b id="ansNum">0</b>Jawaban</div>
         </div>
@@ -899,6 +906,7 @@
         }
       }
       const { sorted, rank } = this.rankOf();
+      const who = this.whoAns(q);
       for (const p of this.players.values()) {
         p.move = hadScore ? this.lastPrev.rank.get(p.key) - rank(p) : 0;
         const ans = this.answers.get(p.key);
@@ -910,7 +918,7 @@
           score: p.score, rank: rank(p), total: sorted.length, streak: p.streak, move: p.move, mult, s,
           behind: ahead ? { name: ahead.name, gap: ahead.score - p.score } : null,
           chaser: idx === 0 && behindMe ? { name: behindMe.name, gap: p.score - behindMe.score } : null,
-          right: q.a[q.c], exp: explainOf(q), board: boardRows(sorted, p, 5), qn: (this.qi % this.perSess) + 1, per: this.perSess,
+          right: q.a[q.c], exp: explainOf(q), who, board: boardRows(sorted, p, 5), qn: (this.qi % this.perSess) + 1, per: this.perSess,
           ...((RULES.hooks || {}).resultExtra ? (RULES.hooks || {}).resultExtra(this, p, q) : {}),
         });
       }
@@ -925,6 +933,7 @@
           </div>`).join("")}
         </div>
         ${explainHtml(q.a[q.c], explainOf(q), "host")}
+        ${whoHtml(who, null, "host")}
         ${answerButtons(q)}
         <div class="host-actions"><button class="btn white" id="nextBtn">Papan Peringkat 🏆</button></div>`);
       document.querySelectorAll(".answers .ans").forEach((el, i) => {
@@ -935,6 +944,15 @@
       Sfx.gong();
       document.getElementById("nextBtn").onclick = () => this.leaderboard();
       this.autoNext("reveal:" + this.qi, this.mode === "writer" ? 10 : 12);
+    },
+
+    whoAns(q) {
+      const ok = [], bad = [], none = [], fz = [];
+      const list = [...this.players.values()].filter((p) => p.online || this.answers.has(p.key));
+      list.filter((p) => this.answers.has(p.key)).sort((a, b) => this.answers.get(a.key).elapsed - this.answers.get(b.key).elapsed)
+        .forEach((p) => (this.answers.get(p.key).choice === q.c ? ok : bad).push(p.name));
+      list.filter((p) => !this.answers.has(p.key)).forEach((p) => (p.frozen ? fz : none).push(p.name));
+      return { ok, bad, none, fz };
     },
 
     // Papan peringkat setelah tiap soal — baris bergeser naik/turun (kejar-kejaran)
@@ -1453,6 +1471,7 @@
       const mine = (e) => e.n === this.name;
       const fresh = this.skHist.slice(0, Math.max(0, this.skHist.length - prev)).filter((e) => !mine(e)).length;
       this.skUnseen = this.skHist.length ? (this.skUnseen || 0) + fresh : 0;
+      const ah = document.getElementById("atkHist"); if (ah && this.mAtkHtml) ah.outerHTML = this.mAtkHtml();
       if (document.getElementById("skList")) { this.skUnseen = 0; document.getElementById("skList").innerHTML = this.skHistHtml(); }
       const f = document.getElementById("lbFab");
       if (f) { let d = f.querySelector(".fab-dot"); if (!d) { d = document.createElement("i"); d.className = "fab-dot"; f.appendChild(d); } d.textContent = this.skUnseen > 9 ? "9+" : this.skUnseen; d.hidden = !this.skUnseen; }
@@ -1601,6 +1620,7 @@
             : m.rank === 1 ? `<div>👑 Kamu memimpin!${m.chaser ? ` ${esc(m.chaser.name)} mengejar, selisih ${m.chaser.gap} poin` : ""}</div>` : ""}
         </div>
         ${explainHtml(m.right, m.exp || "", "phone")}
+        ${whoHtml(m.who, this.name, "phone")}
         ${m.board ? `<div class="p-board"><h3>Peringkat${m.s != null ? ` <small>Sesi ${m.s + 1} · Soal ${m.qn}/${m.per}</small>` : ""}</h3>${boardHtml(m.board)}</div>` : ""}
         <div class="p-bottom"><span>${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);
       ok ? Sfx.correct() : Sfx.wrong();
@@ -1703,7 +1723,7 @@
       render(`
         <div class="q-head">${esc(q.q)}</div>
         <div class="q-mid">
-          <div class="timer reading" id="timer">📖${READ_SECS}</div>
+          <div class="timer${READ_SECS ? " reading" : ""}" id="timer">${READ_SECS ? "📖" + READ_SECS : this.time}</div>
           <div class="q-brain" aria-hidden="true"></div>
           <div class="ans-count"><b>${this.score}</b>Poin</div>
         </div>
@@ -1766,7 +1786,7 @@
   };
 
   // Dipakai mode Balapan Peta (map.js)
-  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
+  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

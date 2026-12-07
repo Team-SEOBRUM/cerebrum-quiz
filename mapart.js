@@ -51,6 +51,14 @@
     lori: { icon: "🚂", name: "Lori Teh", eff: "catch", target: "auto", w: 11, kind: "buff", desc: "Naik lori menyusul ke petak pemain tepat di depanmu", ex: "Kamu di 9, pemain di depanmu di 15 → kamu ikut lori ke petak 15." },
     poci: { icon: "🫖", name: "Poci Ajaib", eff: "copy", target: false, w: 10, kind: "buff", desc: "Menyalin skill terakhir yang dipakai lawan ke tasmu", ex: "Budi baru saja pakai 🌧️ Hujan Deras → poci memberimu Hujan Deras juga." },
     tunas: { icon: "🌱", name: "Tunas Teh", eff: "seed", n: 4, target: false, w: 12, kind: "buff", desc: "Tanam tunas: 2 soal lagi kamu otomatis maju 4 petak", ex: "Ditanam di soal 5 → di soal 7 tunas tumbuh, kamu meloncat 4 petak." },
+    // Start-Up Edutech — skill bertema dunia startup, efek baru semua
+    akuisisi: { icon: "🤝", name: "Akuisisi", eff: "absorb", target: "pick", w: 10, kind: "magnet", desc: "Akuisisi startup lawan: ambil 1 skill lawan, sisa skillnya bubar", ex: "Budi punya 3 skill → kamu dapat 1, dua lainnya hilang dari tas Budi." },
+    bugkirim: { icon: "🐞", name: "Bug Kiriman", eff: "bug", target: "pick", w: 15, kind: "freeze", desc: "Aplikasi lawan nge-bug: jawaban benar berikutnya tidak membuatnya maju", ex: "Citra menjawab benar di soal berikutnya, tapi tetap di petak yang sama." },
+    serverdown: { icon: "🔌", name: "Server Down", eff: "topBack", n: 1, target: false, w: 11, kind: "bomb", desc: "3 pemain teratas (selain kamu) mundur 1 petak", ex: "Peringkat 1, 2, 3 servernya mati bareng → semua turun 1 petak." },
+    mentor: { icon: "🧑‍🏫", name: "Mentor", eff: "mentor", target: false, w: 14, kind: "buff", desc: "Kalau jawabanmu salah berikutnya, mentor tetap mendorongmu maju 1 petak", ex: "Kamu salah jawab di soal 6 → tetap maju 1 petak berkat mentor." },
+    pivot: { icon: "🔄", name: "Pivot", eff: "pivot", target: false, w: 12, kind: "buff", desc: "Ubah strategi: maju sebanyak jumlah lawan di depanmu (maks 4)", ex: "Ada 3 pemain di depanmu → kamu langsung maju 3 petak." },
+    fund: { icon: "💸", name: "Seed Funding", eff: "fund", target: false, w: 14, kind: "buff", desc: "Dapat pendanaan: maju 1 petak + 1 skill acak baru", ex: "Petak 8 → 9, dan tasmu bertambah 1 skill." },
+    nda: { icon: "📜", name: "Kontrak NDA", eff: "nda", target: false, w: 11, kind: "shield", desc: "Menahan 1 serangan & penyerangnya kena denda: tidak bisa menjawab 1 soal", ex: "Andi melempar 🐞 Bug ke kamu → serangan batal dan Andi dibekukan 1 soal." },
   };
 
   // ---------- Tema peta ----------
@@ -91,6 +99,15 @@
       tiles: { 3: "pucuk", 6: "kabut", 9: "lori", 12: "pucuk", 15: "kabut", 17: "pucuk", 20: "lori", 23: "kabut", 25: "pucuk", 28: "kabut" },
       start: "🧺", finish: "🏡", music: "quiz",
     },
+    edutech: {
+      key: "edutech", icon: "🦄", name: "Start-Up Edutech", tag: "STARTUP",
+      blurb: "Bangun startup edutech dari garasi sampai jadi unicorn! Hindari bug server, kejar momen viral, dan rebut pendanaan investor.",
+      skills: ["akuisisi", "bugkirim", "serverdown", "mentor", "pivot", "fund", "nda"],
+      earn: "funding", earnText: "💸 <b>Pendanaan untuk yang mengejar</b>: jawab benar saat posisimu di <b>separuh bawah</b> klasemen = dapat 1 skill. Mendarat di 🤝 Investor juga dapat 1 skill. Benar soal HOTS = 1 skill.",
+      earnShort: "Benar saat tertinggal / 🤝 Investor",
+      tiles: { 4: "investor", 7: "bugtile", 10: "viral", 13: "investor", 16: "burnout", 19: "viral", 21: "investor", 24: "bugtile", 26: "viral", 28: "bugtile" },
+      start: "🏠", finish: "🦄", music: "quiz",
+    },
     space: {
       key: "space", icon: "🚀", name: "Galaksi Zathura", tag: "KLASIK",
       blurb: "Misi luar angkasa: terbang melewati planet dan meteor menuju pesawat induk.",
@@ -110,6 +127,10 @@
     pucuk: { icon: "🌿", name: "Pucuk Teh", desc: "Dapat 2 daun teh", leaves: 2 },
     kabut: { icon: "🌫️", name: "Kabut Puncak", desc: "Tersesat di kabut, mundur 1 petak", d: -1 },
     lori: { icon: "🛤️", name: "Rel Lori", desc: "Menumpang lori, maju 2 petak", d: 2 },
+    investor: { icon: "🤝", name: "Investor", desc: "Dapat pendanaan: 1 skill", skill: true },
+    bugtile: { icon: "🐞", name: "Bug Server", desc: "Aplikasi error, mundur 2 petak", d: -2 },
+    viral: { icon: "📈", name: "Viral!", desc: "Kontenmu viral, maju 2 petak", d: 2 },
+    burnout: { icon: "😵", name: "Burnout", desc: "Kelelahan: tidak bisa menjawab soal berikutnya", freeze: true },
     whirl: { icon: "🌀", name: "Pusaran", desc: "Tersedot mundur 2 petak", d: -2 },
     flag: { icon: "🚩", name: "Pulau Baru", desc: "Dilewati = dapat 1 skill", pass: true },
     lava: { icon: "🔥", name: "Lava", desc: "Mundur 1 petak", d: -1 },
@@ -219,6 +240,16 @@
       seed = 21; for (let i = 0; i < 7; i++) { const x = rnd() * W, y = 180 + rnd() * (H - 260); g += `<ellipse cx="${x}" cy="${y}" rx="${90 + rnd() * 80}" ry="16" fill="#fff" opacity=".35"/>`; }
       DECOR_SPOTS.forEach(([x, y], i) => { const set = ["🍃", "👒", "🌿", "🧺", "🍃", "🏡", "🌳", "🐦", "🌿", "🍂"]; if (i % 2 === 0) g += emo(x, y, set[(i / 2) % set.length], 26); });
       g += emo(80, 70, "⛰️", 54) + emo(900, 60, "🌄", 44) + emo(520, 52, "☁️", 38);
+    } else if (theme === "edutech") {
+      g += `<defs><linearGradient id="eduBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b2fb8"/><stop offset=".55" stop-color="#1e6fd9"/><stop offset="1" stop-color="#0fb5a6"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#eduBg)"/>`;
+      // grid kantor / sirkuit
+      for (let x = 0; x <= W; x += 50) g += `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="#fff" stroke-opacity=".06"/>`;
+      for (let y = 0; y <= H; y += 50) g += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="#fff" stroke-opacity=".06"/>`;
+      seed = 31; for (let i = 0; i < 18; i++) { const x = Math.round(rnd() * W / 50) * 50, y = Math.round(rnd() * H / 50) * 50, l = 50 + Math.round(rnd() * 3) * 50; g += `<path d="M${x},${y} h${l} v50" stroke="#7ff0e0" stroke-opacity=".25" stroke-width="3" fill="none"/><circle cx="${x + l}" cy="${y + 50}" r="5" fill="#7ff0e0" fill-opacity=".45"/>`; }
+      // grafik pertumbuhan di latar
+      g += `<path d="M40,${H - 40} L220,${H - 120} L380,${H - 100} L560,${H - 260} L740,${H - 300} L960,${H - 560}" stroke="#d4ff3a" stroke-opacity=".22" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      DECOR_SPOTS.forEach(([x, y], i) => { const set = ["💻", "📚", "🎓", "💡", "📱", "☕", "🧑‍💻", "📊", "🚀", "✏️"]; if (i % 2 === 0) g += emo(x, y, set[(i / 2) % set.length], 28); });
+      g += emo(70, H - 120, "🏢", 46) + emo(W - 80, 60, "🌈", 40);
     } else {
       g += `<defs><radialGradient id="neb" cx="30%" cy="30%" r="80%"><stop offset="0" stop-color="#3b1d6e"/><stop offset=".6" stop-color="#140a33"/><stop offset="1" stop-color="#05030f"/></radialGradient><filter id="glow"><feGaussianBlur stdDeviation="6"/></filter></defs><rect width="${W}" height="${H}" fill="url(#neb)"/>`;
       seed = 5; for (let i = 0; i < 140; i++) g += `<circle cx="${(rnd() * W).toFixed(0)}" cy="${(rnd() * H).toFixed(0)}" r="${(rnd() * 1.8 + .3).toFixed(1)}" fill="#fff" opacity="${(rnd() * .7 + .3).toFixed(2)}"/>`;
@@ -231,6 +262,7 @@
     if (theme === "pirate") return `<path d="${D}" stroke="#c0392b" stroke-width="7" fill="none" stroke-dasharray="16 12" stroke-linecap="round"/>`;
     if (theme === "island") return `<path d="${D}" stroke="#c9a66b" stroke-width="50" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#f6e7c1" stroke-width="42" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
     if (theme === "tea") return `<path d="${D}" stroke="#7a5230" stroke-width="46" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#c9a06a" stroke-width="38" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#e6c896" stroke-width="2" fill="none" stroke-dasharray="3 12"/>`;
+    if (theme === "edutech") return `<path d="${D}" stroke="#0b1a3a" stroke-width="50" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/><path d="${D}" stroke="#16306b" stroke-width="40" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="${D}" stroke="#5ef2df" stroke-width="3" fill="none" stroke-dasharray="10 10"/>`;
     return `<path d="${D}" stroke="#a855f7" stroke-width="40" fill="none" stroke-linecap="round" filter="url(#glow)" opacity=".8"/><path d="${D}" stroke="#2a1a55" stroke-width="30" fill="none" stroke-linecap="round"/><path d="${D}" stroke="#c4b5fd" stroke-width="2" fill="none" stroke-dasharray="4 10"/>`;
   }
   function tileArt(theme, t) {
@@ -245,6 +277,7 @@
     else if (theme === "pirate") { const big = sp === "treasure"; shape = `<circle cx="${x}" cy="${y}" r="${big ? 27 : 21}" fill="${big ? "#ffd34d" : "#f7c948"}" stroke="${big ? "#a86b00" : "#b8860b"}" stroke-width="${big ? 5 : 3}"/><circle cx="${x}" cy="${y}" r="${big ? 19 : 14}" fill="none" stroke="#fff3" stroke-width="3"/>`; txtFill = "#5b3a00"; }
     else if (theme === "island") { shape = `<circle cx="${x}" cy="${y}" r="23" fill="#fffaf0" stroke="#b08a52" stroke-width="3"/>`; txtFill = "#6b4a1d"; }
     else if (theme === "tea") { const pk = sp === "pucuk"; shape = `<circle cx="${x}" cy="${y}" r="${pk ? 26 : 23}" fill="${pk ? "#d9f99d" : "#f4fbe9"}" stroke="${pk ? "#3f8f3a" : "#5b8f3a"}" stroke-width="${pk ? 5 : 3}"/>`; txtFill = "#2f5a1f"; }
+    else if (theme === "edutech") { const inv = sp === "investor"; shape = `<rect x="${x - 24}" y="${y - 24}" width="48" height="48" rx="14" fill="${inv ? "#ffd34d" : "#ffffff"}" stroke="${inv ? "#a86b00" : "#2c4bd1"}" stroke-width="${inv ? 5 : 3}"/>`; txtFill = inv ? "#5b3a00" : "#1c2f8a"; }
     else shape = `<circle cx="${x}" cy="${y}" r="23" fill="#120a2a" stroke="#c4b5fd" stroke-width="3"/>`;
     const sign = fxd ? (theme === "city"
       ? `<g transform="translate(${x + 30},${y - 34})">${sp === "stop" ? `<polygon points="-11,-5 -5,-11 5,-11 11,-5 11,5 5,11 -5,11 -11,5" fill="#d93025" stroke="#fff" stroke-width="2"/><text y="1" font-size="6.5" font-weight="900" fill="#fff" text-anchor="middle" dominant-baseline="central">STOP</text>` : sp === "arrow" ? `<circle r="12" fill="#2f6fdb" stroke="#fff" stroke-width="2"/><path d="M-6,0 h10 M1,-5 l5,5 l-5,5" stroke="#fff" stroke-width="3" fill="none"/>` : `<rect x="-11" y="-11" width="22" height="22" rx="3" fill="#ffc928" stroke="#fff" stroke-width="2"/><path d="M3,6 v-8 a4,4 0 0 0 -8,0 v3 M-8,-1 l3,3 l3,-3" stroke="#222" stroke-width="2.4" fill="none"/>`}</g>`
@@ -261,13 +294,15 @@
   const at = (t) => { const [x, y] = PTS[Math.max(0, Math.min(GOAL, t))]; return { l: (x / W) * 100, t: (y / H) * 100 }; };
 
   // Penjelasan skill & cara dapat (untuk layar sebelum mulai)
-  function tutorialHtml(theme, compact = false) {
+  function tutorialHtml(theme, compact = false, allowed = null) {
     const th = THEMES[theme] || THEMES.space;
+    const list = allowed ? th.skills.filter((k) => allowed.includes(k)) : th.skills;
     const tl = [...new Set(Object.values(th.tiles))].map((k) => TILE_FX[k]);
     return `<div class="tut ${compact ? "compact" : ""}">
       <div class="tut-earn"><span class="tut-h">🎁 Cara dapat skill</span><span>${th.earnText} Tas maks 3.</span></div>
       ${tl.length ? `<div class="tut-tiles"><span class="tut-h">🧩 Petak spesial</span>${tl.map((f) => `<span class="tt">${f.icon} <b>${f.name}</b> ${f.desc}</span>`).join("")}</div>` : ""}
-      <div class="tut-skills">${th.skills.map((k) => { const s = SKILLS[k]; return `<div class="tsk"><span class="tsk-i">${s.icon}</span><div><b>${s.name}</b>${s.target === "pick" ? ` <em>serang</em>` : s.target === "auto" ? ` <em>otomatis</em>` : s.eff === "quake" ? ` <em>semua lawan</em>` : ` <em>diri sendiri</em>`}<small>${s.desc}</small><i>Contoh: ${s.ex}</i></div></div>`; }).join("")}</div>
+      ${allowed && list.length < th.skills.length ? `<div class="tut-earn"><span class="tut-h">🚫 Dimatikan host</span><span>${th.skills.filter((k) => !list.includes(k)).map((k) => `${SKILLS[k].icon} ${SKILLS[k].name}`).join(", ") || "-"}${list.length ? "" : " — balapan tanpa skill!"}</span></div>` : ""}
+      <div class="tut-skills">${list.map((k) => { const s = SKILLS[k]; return `<div class="tsk"><span class="tsk-i">${s.icon}</span><div><b>${s.name}</b>${s.target === "pick" ? ` <em>serang</em>` : s.target === "auto" ? ` <em>otomatis</em>` : s.eff === "quake" ? ` <em>semua lawan</em>` : s.eff === "topBack" ? ` <em>3 teratas</em>` : ` <em>diri sendiri</em>`}<small>${s.desc}</small><i>Contoh: ${s.ex}</i></div></div>`; }).join("")}</div>
     </div>`;
   }
 

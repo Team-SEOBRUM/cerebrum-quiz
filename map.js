@@ -21,8 +21,11 @@
   const ART = window.MAPART, THEMES = ART.THEMES, TILE_FX = ART.TILE_FX;
   const SKILLS = ART.SKILLS;
   const themeOf = (k) => THEMES[k] || THEMES.space;
+  // Skill yang diizinkan host (bisa dimatikan sebagian di pengaturan)
+  const allowedOf = (theme) => themeOf(theme).skills.filter((k) => !(Host.mOff && Host.mOff.has(k)));
   const randSkill = (theme) => {
-    const ks = themeOf(theme).skills;
+    const ks = allowedOf(theme);
+    if (!ks.length) return null;
     let r = Math.random() * ks.reduce((a, k) => a + SKILLS[k].w, 0);
     for (const k of ks) if ((r -= SKILLS[k].w) < 0) return k;
     return ks[0];
@@ -56,7 +59,7 @@
     return `<div class="mapart t-${theme}${phone ? " phone" : ""}">${ART.svg(theme)}<div class="mlayer">${layer}</div></div>`;
   }
   const ensure = (p) => {
-    if (p.pos == null) Object.assign(p, { pos: 0, prevPos: 0, inv: [], shield: false, frozen: false, frozenNext: false, clueNext: false, correct: 0, score: p.score || 0, streak: 0, flags: 0, leaves: 0, dbl: false, mud: 0, seedAt: null, reflect: false });
+    if (p.pos == null) Object.assign(p, { pos: 0, prevPos: 0, inv: [], shield: false, frozen: false, frozenNext: false, clueNext: false, correct: 0, score: p.score || 0, streak: 0, flags: 0, leaves: 0, dbl: false, mud: 0, seedAt: null, reflect: false, finAt: null, bug: false, mentor: false, nda: false });
     return p;
   };
 
@@ -101,7 +104,7 @@
           <button class="mode-card hot" id="mMap">
             <span class="mode-tag">BARU</span>
             <span class="mode-ico">🗺️</span><b>Balapan Peta</b>
-            <small>${NQ} soal · pilih peta: 🏙️ Kota Balap · 🏴‍☠️ Pulau Harta Karun · 🌋 Kepulauan Ajaib · 🚀 Galaksi. Tiap peta punya skill & cara dapat skill sendiri.</small>
+            <small>${NQ} soal · pilih peta: 🏙️ Kota Balap · 🏴‍☠️ Pulau Harta Karun · 🌋 Kepulauan Ajaib · 🍵 Kebun Teh · 🦄 Start-Up Edutech · 🚀 Galaksi. Tiap peta punya skill & cara dapat skill sendiri.</small>
           </button>
           ${Host.wSetup ? `<button class="mode-card writer" id="mWriter">
             <span class="mode-tag">SKILL</span>
@@ -157,10 +160,13 @@
         <div class="card" style="max-width:760px;width:100%">
           <b>Aturan</b>
           <ul class="rules">
-            <li>🏁 Pertama mencapai <b>petak ${GOAL}</b> menang (maks ${NQ} soal).</li>
+            <li>🏁 Sampai di <b>petak ${GOAL}</b> belum langsung menang — harus <b>bertahan</b> dari serangan sampai waktu skill habis (maks ${NQ} soal).</li>
             <li>✅ Benar <b>+1 petak</b> · 🔥 soal HOTS/sulit <b>+1</b> · ⚡ tercepat <b>+1</b>.</li>
             <li>📚 Soal: <b>${this.src ? esc(this.src.label) : "Soal bawaan (Product Knowledge, UTBK, CPNS, SEO + HOTS)"}</b></li>
           </ul>
+          <b>Skill yang dipakai</b> <small class="muted">ketuk untuk mematikan / menyalakan</small>
+          <div class="skilltog" id="skt">${th.skills.map((k) => `<button class="typechip sktog${this.mOff && this.mOff.has(k) ? "" : " on"}" data-k="${k}"><span>${SKILLS[k].icon} ${SKILLS[k].name}</span><small>${SKILLS[k].desc}</small></button>`).join("")}</div>
+          <div class="muted" id="sksum"></div>
           ${ART.tutorialHtml(this.mTheme, true)}
           <b>Waktu per soal</b>
           <div class="chips" id="tm">${[15, 20, 30].map((s) => `<button class="chip${s === t ? " on" : ""}" data-v="${s}">${s} detik</button>`).join("")}</div>
@@ -171,6 +177,12 @@
     document.querySelectorAll("#tm .chip").forEach((b) => b.onclick = () => {
       document.querySelectorAll("#tm .chip").forEach((x) => x.classList.remove("on")); b.classList.add("on"); t = +b.dataset.v; Sfx.tick();
     });
+    if (!this.mOff || this.mOffTheme !== this.mTheme) { this.mOff = new Set(); this.mOffTheme = this.mTheme; }
+    const skSum = () => { const n = th.skills.length - this.mOff.size; document.getElementById("sksum").textContent = n ? `${n} dari ${th.skills.length} skill aktif` : "Semua skill dimatikan — balapan murni tanpa skill."; };
+    document.querySelectorAll("#skt .sktog").forEach((b) => { b.classList.toggle("on", !this.mOff.has(b.dataset.k)); b.onclick = () => {
+      Sfx.tick(); const k = b.dataset.k; this.mOff.has(k) ? this.mOff.delete(k) : this.mOff.add(k); b.classList.toggle("on", !this.mOff.has(k)); skSum();
+    }; });
+    skSum();
     document.getElementById("go").onclick = (e) => { e.target.disabled = true; this.mode = "map"; this.time = t; this.nQ = NQ; this.open(); };
     document.getElementById("back").onclick = () => this.mSetup();
   };
@@ -178,7 +190,7 @@
   Host.mRows = function () {
     return [...this.players.values()].map(ensure)
       .sort((a, b) => (b === this.winner) - (a === this.winner) || b.pos - a.pos || b.score - a.score)
-      .map((p) => ({ k: p.key, n: p.name, av: p.av, pos: p.pos, inv: p.inv.slice(), sh: p.shield, fz: p.frozenNext, rf: !!p.reflect, mud: p.mud || 0, on: p.online }));
+      .map((p) => ({ k: p.key, n: p.name, av: p.av, pos: p.pos, inv: p.inv.slice(), sh: p.shield, fz: p.frozenNext, rf: !!p.reflect, nda: !!p.nda, bug: !!p.bug, mud: p.mud || 0, on: p.online }));
   };
 
   Host.mStart = function () {
@@ -187,7 +199,7 @@
     Music.start("quiz");
     this.deck = buildMapDeck(this.src); this.nQ = this.deck.length; this.qi = -1; this.feed = []; this.winner = null;
     for (const p of this.players.values()) { p.pos = null; p.score = 0; ensure(p); }
-    this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", mode: "map", total: this.deck.length, goal: GOAL, theme }));
+    this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", mode: "map", total: this.deck.length, goal: GOAL, theme, skills: allowedOf(theme) }));
     this.phase = "intro";
     render(`
       <div class="center">
@@ -195,7 +207,7 @@
         <div class="title-pill">Kenali skill-nya dulu!</div>
         <div class="big-emoji" id="cd" style="font-size:54px">${th.start}</div>
         <div class="mini-top"><span>✅ Benar +1</span><span>🔥 HOTS +1</span><span>⚡ Tercepat +1</span><span>🏁 Finish di petak ${GOAL}</span></div>
-        ${ART.tutorialHtml(theme)}
+        ${ART.tutorialHtml(theme, false, allowedOf(theme))}
       </div>
       <div class="host-actions"><button class="btn green" id="nextBtn">Mulai Balapan →</button></div>`);
     Sfx.go();
@@ -210,7 +222,10 @@
 
   Host.mNext = function () {
     this.qi++;
-    if (this.winner || this.qi >= this.deck.length) return this.mFinish();
+    // Pemenang baru dikunci saat papan selesai: yang masih bertahan di 🏁 (paling awal sampai) menang
+    const fin = this.mFinishers();
+    if (fin.length) { this.winner = fin[0]; return this.mFinish(); }
+    if (this.qi >= this.deck.length) return this.mFinish();
     const q = this.deck[this.qi];
     if (q.hots && q.clue) this.mClue(q); else this.mAsk();
   };
@@ -275,7 +290,7 @@
     this.drawAnswered();
     this.onlinePlayers().forEach((p) => this.send(p, this.mQuestionMsg(p)));
     Sfx.go();
-    const tm = document.getElementById("timer"); if (tm) { tm.textContent = `📖${READ_SECS}`; tm.classList.add("reading"); }
+    const tm = document.getElementById("timer"); if (tm && READ_SECS) { tm.textContent = `📖${READ_SECS}`; tm.classList.add("reading"); }
     this.stopTimer = readThenCountdown(READ_SECS, this.qTime, (r) => {
       const t = document.getElementById("timer"); if (!t) return;
       if (r > 0) { t.textContent = `📖${r}`; t.classList.add("reading"); } else { t.classList.remove("reading"); t.textContent = this.qTime; Sfx.go(); }
@@ -301,6 +316,9 @@
     const fastest = okList[0] || null;
     const theme = this.mTheme || "space", th = themeOf(theme);
     const top3 = new Set(okList.slice(0, 3));
+    // Start-Up Edutech: pemain di separuh bawah klasemen (sebelum soal ini) berhak dapat pendanaan
+    const ranked = [...this.players.values()].map(ensure).sort((a, b) => b.pos - a.pos);
+    const under = new Set(ranked.slice(Math.ceil(ranked.length / 2)).filter((x) => x.pos < ranked[0].pos));
     const reached = [];
     for (const p of this.players.values()) {
       const a = this.answers.get(p.key);
@@ -308,7 +326,7 @@
       const earned = []; let full = false; let steps = 0;
       p.prevPos = p.pos; p._dbl = p._mud = p._seed = false;
       const give = (why) => {
-        if (p.inv.length < MAX_INV) { const k = randSkill(theme); p.inv.push(k); earned.push({ k, why }); } else full = true;
+        if (p.inv.length < MAX_INV) { const k = randSkill(theme); if (k) { p.inv.push(k); earned.push({ k, why }); } } else full = true;
       };
       if (ok) {
         p.streak++; p.correct++;
@@ -317,9 +335,13 @@
         if (th.earn === "streak" && p.streak % 3 === 0) give("streak");
         if (th.earn === "fast3" && top3.has(p)) give("fast");
         if (th.earn === "checkpoint" && p.streak % 2 === 0) give("streak2");
-        if (q.hots && (th.earn === "streak" || th.earn === "treasure")) give("hots");
+        if (q.hots && (th.earn === "streak" || th.earn === "treasure" || th.earn === "funding")) give("hots");
+        if (th.earn === "funding" && under.has(p)) give("funding");
         if (th.earn === "leaf") p.leaves = (p.leaves || 0) + 1 + (p === fastest ? 1 : 0) + (q.hots ? 1 : 0);
       } else if (!p.frozen) p.streak = 0;
+      p._bug = p._mentor = false;
+      if (ok && p.bug) { steps = 0; p.bug = false; p._bug = true; }
+      else if (!ok && !p.frozen && p.mentor) { steps = 1; p.mentor = false; p._mentor = true; }
       if (p.mud > 0) { if (steps > 1) { steps = 1; p._mud = true; } p.mud--; }
       else if (ok && p.dbl) { steps *= 2; p.dbl = false; p._dbl = true; } // Teh Hangat tetap disimpan kalau sedang becek
       if (p.seedAt != null && this.qi >= p.seedAt) { steps += p.seedN || 4; p.seedAt = null; p._seed = true; this.mFeed(`🌱 Tunas teh ${p.name} tumbuh! Meloncat maju ${p.seedN || 4} petak.`); }
@@ -340,19 +362,17 @@
       }
       if (th.earn === "leaf") while ((p.leaves || 0) >= 3 && p.inv.length < MAX_INV) { p.leaves -= 3; give("leaf"); }
       if (th.earn === "leaf" && (p.leaves || 0) >= 3) { full = true; p.leaves = 3; }
-      if (p.prevPos < GOAL && p.pos >= GOAL) reached.push(p);
-      p._r = { leaves: p.leaves || 0, dbl: !!p._dbl, mud: !!p._mud, seed: !!p._seed, answered: !!a, correct: ok, steps, fastest: p === fastest, earned, full, frozen: !!p.frozen, tile: p._tile };
-      if (earned.length) this.mFeed(`🎁 ${p.name} dapat ${earned.map((e) => `${SKILLS[e.k].icon} ${SKILLS[e.k].name}`).join(" & ")} (${earned.map((e) => ({ hots: "benar HOTS", fast: "3 tercepat", flag: "pulau baru 🚩", treasure: "peti harta 💰", streak2: "2x beruntun", leaf: "3 daun teh 🍃" }[e.why] || "3x beruntun")).join(", ")})`);
+      if (p.pos >= GOAL && p.finAt == null) reached.push(p);
+      if (p.pos < GOAL) p.finAt = null;
+      p._r = { bug: !!p._bug, mentor: !!p._mentor, leaves: p.leaves || 0, dbl: !!p._dbl, mud: !!p._mud, seed: !!p._seed, answered: !!a, correct: ok, steps, fastest: p === fastest, earned, full, frozen: !!p.frozen, tile: p._tile };
+      if (earned.length) this.mFeed(`🎁 ${p.name} dapat ${earned.map((e) => `${SKILLS[e.k].icon} ${SKILLS[e.k].name}`).join(" & ")} (${earned.map((e) => ({ hots: "benar HOTS", fast: "3 tercepat", flag: "pulau baru 🚩", treasure: "peti harta 💰", streak2: "2x beruntun", leaf: "3 daun teh 🍃", funding: "pendanaan untuk yang mengejar 💸" }[e.why] || "3x beruntun")).join(", ")})`);
     }
-    if (!this.winner && reached.length) {
-      reached.sort((x, y) => (this.answers.get(x.key)?.elapsed ?? 99) - (this.answers.get(y.key)?.elapsed ?? 99));
-      this.winner = reached[0];
-      this.mFeed(`🏁 ${this.winner.name} mencapai garis finish!`);
-    }
-    const rows = this.mRows();
+    reached.sort((x, y) => (this.answers.get(x.key)?.elapsed ?? 99) - (this.answers.get(y.key)?.elapsed ?? 99));
+    reached.forEach((x, j) => { x.finAt = this.qi * 1000 + j; this.mFeed(`🏁 ${x.name} sampai di garis finish! Bertahan sampai waktu skill habis untuk menang — lawan masih bisa menyerang!`); });
+    const rows = this.mRows(), who = this.whoAns(q);
     for (const p of this.players.values()) {
       this.send(p, {
-        t: "mresult", theme, ...p._r, st: stOf(p), right: q.a[q.c], exp: explainOf(q), hots: !!q.hots, pos: p.pos, goal: GOAL, streak: p.streak,
+        t: "mresult", who, theme, ...p._r, st: stOf(p), right: q.a[q.c], exp: explainOf(q), hots: !!q.hots, pos: p.pos, goal: GOAL, streak: p.streak,
         rank: rows.findIndex((r) => r.k === p.key) + 1, total: rows.length, inv: p.inv, shield: p.shield, rows, score: p.score,
         qn: this.qi + 1, nq: this.deck.length,
       });
@@ -369,6 +389,7 @@
       </div>
       ${fastest ? `<div class="fact">⚡ Tercepat: <b>${esc(fastest.name)}</b> (${this.answers.get(fastest.key).elapsed.toFixed(1)} detik) · +1 petak bonus</div>` : ""}
       ${explainHtml(q.a[q.c], explainOf(q), "host")}
+      ${C.whoHtml(who, null, "host")}
       ${answerButtons(q)}
       <div class="host-actions"><button class="btn green" id="nextBtn">Lihat Peta 🗺️</button></div>`);
     document.querySelectorAll(".answers .ans").forEach((el, i) => {
@@ -403,19 +424,20 @@
     return {
       t: "mboard", theme: this.mTheme || "space", pos: p.pos, goal: GOAL, rank: rows.findIndex((r) => r.k === p.key) + 1, total: rows.length,
       inv: p.inv, shield: p.shield, frozenNext: p.frozenNext, clueNext: p.clueNext, st: stOf(p), rows, qn: this.qi + 1, nq: this.deck.length,
-      winner: this.winner ? this.winner.name : null,
+      winner: null, fin: this.mFinishers().map((x) => x.name),
     };
   };
 
   Host.mBoard = function () {
     this.phase = "board";
     const rows = this.mRows();
-    const done = !!this.winner || this.qi + 1 >= this.deck.length;
+    const fin = this.mFinishers(), done = this.qi + 1 >= this.deck.length;
     render(`
       <div class="map-screen">
         <div class="map-head">
           <div class="title-pill">${themeOf(this.mTheme).icon} ${themeOf(this.mTheme).name}</div>
-          <div class="lb-sub">Soal ${this.qi + 1}/${this.deck.length} · Tujuan petak ${GOAL} 🏁${this.winner ? ` · 🏆 ${esc(this.winner.name)} finish!` : ""}</div>
+          <div class="lb-sub">Soal ${this.qi + 1}/${this.deck.length} · Tujuan petak ${GOAL} 🏁</div>
+          ${fin.length ? `<div class="finwarn">🏁 <b>${fin.map((x) => esc(x.name)).join(", ")}</b> di garis finish! Serang dengan skill sebelum waktu habis — kalau bertahan, dia menang.</div>` : ""}
         </div>
         <div class="map-wrap">
           ${this.mBoardHtml()}
@@ -423,7 +445,7 @@
             <h3>Posisi</h3>
             <div class="mrank">${rows.slice(0, 10).map((r, i) => `
               <div class="mrow${i === 0 ? " lead" : ""}"><span class="lb-rank">${i + 1}</span><span class="lb-name">${avHtml(r.av)} ${esc(r.n)}</span>
-                <span class="mst">${r.sh ? "🛡️" : ""}${r.rf ? "👒" : ""}${r.mud ? "🌧️" : ""}${r.fz ? "❄️" : ""}${(r.inv || []).length ? `<small>${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
+                <span class="mst">${r.sh ? "🛡️" : ""}${r.rf ? "👒" : ""}${r.nda ? "📜" : ""}${r.bug ? "🐞" : ""}${r.mud ? "🌧️" : ""}${r.fz ? "❄️" : ""}${(r.inv || []).length ? `<small>${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
               ${rows.length > 10 ? `<div class="muted" style="text-align:center">+${rows.length - 10} pemain lain</div>` : ""}
             </div>
             <h3>Kejadian</h3>
@@ -431,14 +453,17 @@
           </aside>
         </div>
       </div>
-      <div class="host-actions"><button class="btn ${done ? "green" : "white"}" id="nextBtn">${done ? "Lihat Pemenang 🏆" : "Soal berikutnya ▶"}</button></div>`);
+      <div class="host-actions"><button class="btn ${done || fin.length ? "green" : "white"}" id="nextBtn">${done || fin.length ? "Kunci Pemenang 🏆" : "Soal berikutnya ▶"}</button></div>`);
     for (const p of this.players.values()) p.prevPos = p.pos; // animasi lompat hanya sekali
-    document.getElementById("nextBtn").onclick = () => (done ? this.mFinish() : this.mNext());
+    document.getElementById("nextBtn").onclick = () => this.mNext();
     for (const p of this.players.values()) this.send(p, this.mBoardMsg(p, rows));
-    if (!done) this.autoNext("mboard:" + this.qi, 15, true);
+    this.autoNext("mboard:" + this.qi, 15, true);
   };
 
-  const stOf = (p) => ({ lv: p.leaves || 0, dbl: !!p.dbl, mud: p.mud || 0, seed: p.seedAt != null, rf: !!p.reflect });
+  Host.mFinishers = function () {
+    return [...this.players.values()].map(ensure).filter((x) => x.pos >= GOAL).sort((a, b) => (a.finAt ?? 1e9) - (b.finAt ?? 1e9));
+  };
+  const stOf = (p) => ({ bug: !!p.bug, mentor: !!p.mentor, nda: !!p.nda, lv: p.leaves || 0, dbl: !!p.dbl, mud: p.mud || 0, seed: p.seedAt != null, rf: !!p.reflect });
   Host.mSt = stOf;
   // Efek serangan yang bisa dipantulkan (src = penyerang, dst = korban)
   Host.mApplyAttack = function (sk, k, src, dst, move, finishCheck) {
@@ -461,6 +486,15 @@
       this.send(src, { t: "inv", inv: src.inv, pos: src.pos, shield: src.shield, clueNext: src.clueNext });
       return `${src.name} mendapat ${SKILLS[got].icon} ${SKILLS[got].name} dari ${dst.name}.`;
     }
+    if (sk.eff === "absorb") {
+      const j = Math.floor(Math.random() * dst.inv.length), got = dst.inv[j], lost = dst.inv.length - 1;
+      dst.inv = []; if (src.inv.length < MAX_INV) src.inv.push(got);
+      this.send(dst, { t: "hit", kind: "absorb", by: src.name, got, n: lost, skill: k });
+      this.send(dst, { t: "inv", inv: dst.inv, pos: dst.pos, shield: dst.shield, clueNext: dst.clueNext, st: stOf(dst) });
+      this.send(src, { t: "inv", inv: src.inv, pos: src.pos, shield: src.shield, clueNext: src.clueNext, st: stOf(src) });
+      return `${src.name} mengakuisisi ${dst.name}: dapat ${SKILLS[got].icon} ${SKILLS[got].name}${lost ? `, ${lost} skill lain bubar` : ""}.`;
+    }
+    if (sk.eff === "bug") { dst.bug = true; this.send(dst, { t: "hit", kind: "bug", by: src.name, skill: k }); return `Aplikasi ${dst.name} nge-bug: jawaban benar berikutnya tidak membuatnya maju.`; }
     return "";
   };
 
@@ -483,24 +517,29 @@
       if (!last) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: "Belum ada skill lawan yang bisa disalin — poci disimpan dulu." }); return; }
       p._copy = last.k;
     }
-    if (sk.eff === "steal" && !(t.inv || []).length && !t.shield && !t.reflect) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: `${t.name} belum punya skill untuk diambil.` }); return; }
+    if ((sk.eff === "steal" || sk.eff === "absorb") && !(t.inv || []).length && !t.shield && !t.reflect && !t.nda) { this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, note: `${t.name} belum punya skill untuk diambil.` }); return; }
     p.inv.splice(i, 1);
     let text, kind = sk.kind || "buff";
-    const finishCheck = (x) => { if (x.pos >= GOAL && !this.winner) { this.winner = x; text += " 🏁 FINISH!"; } };
-    const move = (x, d) => { x.prevPos = x.pos; x.pos = Math.max(0, Math.min(GOAL, x.pos + d)); };
+    const finishCheck = (x) => { if (x.pos >= GOAL && x.finAt == null) { x.finAt = this.qi * 1000 + 500 + (this._finSeq = (this._finSeq || 0) + 1); text += " 🏁 sampai finish — harus bertahan!"; } };
+    const move = (x, d) => { x.prevPos = x.pos; x.pos = Math.max(0, Math.min(GOAL, x.pos + d)); if (x.pos < GOAL) x.finAt = null; };
     let src = p, dst = t, reflected = false;
     if (t && t.reflect && sk.target === "pick") {
       t.reflect = false; reflected = true; src = t; dst = p;
       this.send(t, { t: "hit", kind: "reflect", by: p.name, skill: k });
     }
-    if (reflected && (sk.eff === "swap" || sk.eff === "steal" && !(p.inv || []).length)) {
+    if (reflected && (sk.eff === "swap" || (sk.eff === "steal" || sk.eff === "absorb") && !(p.inv || []).length)) {
       kind = "blocked"; text = `👒 Caping ${t.name} memantulkan ${sk.icon} ${sk.name} dari ${p.name} — seranganmu gagal!`;
     } else if (reflected) {
       text = `👒 ${t.name} memantulkan ${sk.icon} ${sk.name} kembali ke ${p.name}! `;
       text += this.mApplyAttack(sk, k, src, dst, move, finishCheck) || "";
       kind = sk.kind || "bomb";
     } else if (t) {
-      if (t.shield && sk.target === "pick") {
+      if (t.nda && sk.target === "pick") {
+        t.nda = false; p.frozenNext = true; kind = "blocked";
+        text = `📜 Kontrak NDA ${t.name} membatalkan ${sk.icon} ${sk.name} dari ${p.name} — ${p.name} kena denda, tidak bisa menjawab 1 soal!`;
+        this.send(t, { t: "hit", kind: "nda", by: p.name, skill: k });
+        this.send(p, { t: "hit", kind: "fined", by: t.name, skill: "nda" });
+      } else if (t.shield && sk.target === "pick") {
         t.shield = false; kind = "blocked";
         text = `🛡️ Perisai ${t.name} menahan ${sk.icon} ${sk.name} dari ${p.name}!`;
         this.send(t, { t: "hit", kind: "blocked", by: p.name, skill: k });
@@ -514,10 +553,11 @@
         this.send(t, { t: "hit", kind: kind === "blackhole" ? "blackhole" : "bomb", by: p.name, pos: t.pos, back: sk.n, skill: k });
       } else if (sk.eff === "swap" || sk.eff === "ahead") {
         p.prevPos = p.pos; t.prevPos = t.pos; [p.pos, t.pos] = [t.pos, p.pos]; kind = "swap";
+        if (t.pos < GOAL) t.finAt = null; if (p.pos < GOAL) p.finAt = null;
         text = `${sk.icon} ${p.name} bertukar posisi dengan ${t.name}! (${p.name} → petak ${p.pos}, ${t.name} → petak ${t.pos})`;
         this.send(t, { t: "hit", kind: "swap", by: p.name, pos: t.pos, skill: k });
         finishCheck(p);
-      } else if (sk.eff === "drain" || sk.eff === "mud") {
+      } else if (sk.eff === "drain" || sk.eff === "mud" || sk.eff === "absorb" || sk.eff === "bug") {
         text = `${sk.icon} ${p.name} memakai ${sk.name} ke ${t.name}! ` + this.mApplyAttack(sk, k, p, t, move, finishCheck);
       } else if (sk.eff === "catch") {
         p.prevPos = p.pos; p.pos = t.pos; kind = "buff";
@@ -533,6 +573,24 @@
       const hit = [], saved = [];
       for (const x of this.players.values()) { if (x === p) continue; ensure(x); if (x.shield) { x.shield = false; saved.push(x.name); this.send(x, { t: "hit", kind: "blocked", by: p.name, skill: k }); } else { move(x, -sk.n); hit.push(x.name); this.send(x, { t: "hit", kind: "quake", by: p.name, pos: x.pos, back: sk.n, skill: k }); } }
       text = `${sk.icon} ${p.name} memicu ${sk.name}! ${hit.length} lawan mundur ${sk.n} petak${saved.length ? ` (${saved.join(", ")} selamat berkat perisai)` : ""}.`;
+    } else if (sk.eff === "topBack") {
+      const top = [...this.players.values()].map(ensure).filter((x) => x !== p).sort((a, b) => b.pos - a.pos).slice(0, 3), hit = [], saved = [];
+      for (const x of top) {
+        if (x.shield || x.nda) { if (x.nda) x.nda = false; else x.shield = false; saved.push(x.name); this.send(x, { t: "hit", kind: "blocked", by: p.name, skill: k }); }
+        else { move(x, -sk.n); hit.push(x.name); this.send(x, { t: "hit", kind: "quake", by: p.name, pos: x.pos, back: sk.n, skill: k }); }
+      }
+      kind = "bomb";
+      text = `${sk.icon} ${p.name} bikin ${sk.name}! ${hit.length ? `${hit.join(", ")} mundur ${sk.n} petak` : "Tidak ada yang kena"}${saved.length ? ` (${saved.join(", ")} selamat)` : ""}.`;
+    } else if (sk.eff === "pivot") {
+      const n = Math.max(1, Math.min(4, [...this.players.values()].filter((x) => x !== p && (x.pos || 0) > p.pos).length));
+      move(p, n); text = `${sk.icon} ${p.name} melakukan ${sk.name}! Maju ${n} petak → petak ${p.pos}.`; finishCheck(p);
+    } else if (sk.eff === "fund") {
+      move(p, 1); const nk = randSkill(this.mTheme); if (nk && p.inv.length < MAX_INV) p.inv.push(nk);
+      text = `${sk.icon} ${p.name} dapat ${sk.name}! Maju 1 petak${nk ? ` + skill ${SKILLS[nk].icon} ${SKILLS[nk].name}` : ""}.`; finishCheck(p);
+    } else if (sk.eff === "mentor") {
+      p.mentor = true; text = `${sk.icon} ${p.name} punya ${sk.name}: kalau salah jawab berikutnya tetap maju 1 petak.`;
+    } else if (sk.eff === "nda") {
+      p.nda = true; kind = "shield"; text = `${sk.icon} ${p.name} menandatangani ${sk.name}: penyerang berikutnya akan kena denda!`;
     } else if (sk.eff === "fwd") {
       move(p, sk.n); text = `${sk.icon} ${p.name} pakai ${sk.name}! Maju ${sk.n} petak → petak ${p.pos}.`; finishCheck(p);
     } else if (sk.eff === "fwdShield") {
@@ -552,12 +610,12 @@
     } else {
       p.clueNext = true; text = `${sk.icon} ${p.name} menyiapkan ${sk.name}: 2 jawaban salah akan dihapus.`;
     }
-    fx({ icon: sk.icon, title: t ? `${p.name} ➜ ${t.name}` : sk.eff === "quake" ? `${p.name} ➜ semua lawan` : p.name, sub: `${sk.icon} ${sk.name}${kind === "blocked" ? " — ditahan Perisai!" : ""}`, kind });
+    fx({ icon: sk.icon, title: t ? `${p.name} ➜ ${t.name}` : sk.eff === "quake" ? `${p.name} ➜ semua lawan` : sk.eff === "topBack" ? `${p.name} ➜ 3 teratas` : p.name, sub: `${sk.icon} ${sk.name}${kind === "blocked" ? " — ditahan Perisai!" : ""}`, kind });
     if (reflected || (t && t !== p)) this.send(t, { t: "inv", inv: t.inv, pos: t.pos, shield: t.shield, clueNext: t.clueNext, st: stOf(t) });
-    this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, st: stOf(p), used: k, target: t ? t.name : sk.eff === "quake" ? "semua lawan" : null, blocked: kind === "blocked" });
+    this.send(p, { t: "inv", inv: p.inv, pos: p.pos, shield: p.shield, clueNext: p.clueNext, st: stOf(p), used: k, target: t ? t.name : sk.eff === "quake" ? "semua lawan" : sk.eff === "topBack" ? "3 teratas" : null, blocked: kind === "blocked" });
     this.mLastSkills = [{ k, by: p.key }, ...(this.mLastSkills || [])].slice(0, 10);
     this.mFeed(text, true);
-    this.logSkill(p, sk, t ? t.name : sk.eff === "quake" ? "semua lawan" : null, text, kind === "blocked");
+    this.logSkill(p, sk, t ? t.name : sk.eff === "quake" ? "semua lawan" : sk.eff === "topBack" ? "3 teratas" : null, text, kind === "blocked");
     if (this.phase === "board") this.mBoard();
     else { const rows = this.mRows(); for (const x of this.players.values()) this.send(x, { t: "mrows", rows, pos: x.pos }); }
   };
@@ -575,7 +633,7 @@
     render(`
       <div class="center" style="justify-content:flex-start;padding-top:28px">
         <div class="title-pill">🏁 Pemenang Balapan Peta</div>
-        <p class="foot" style="margin:0">${this.winner ? `${esc(this.winner.name)} mencapai finish duluan!` : `Soal habis — posisi terjauh yang menang.`}</p>
+        <p class="foot" style="margin:0">${this.winner ? `${esc(this.winner.name)} bertahan di garis finish!` : `Soal habis — posisi terjauh yang menang.`}</p>
         <div class="podium">${slot(ps[1], "p2", "2")}${slot(ps[0], "p1", "1")}${slot(ps[2], "p3", "3")}</div>
         <div class="row">
           <button class="btn white" id="allBtn">📋 Klasemen akhir</button>
@@ -611,12 +669,13 @@
       case "getready":
         if (m.mode !== "map") { this.mode = "classic"; return false; }
         this.theme = m.theme || "space"; spaceOn(true, this.theme);
+        this.allowed = m.skills || null;
         this.mode = "map"; this.inv = []; this.pos = 0; this.score = 0; this.goal = m.goal; this.mrows = [];
         { const th = themeOf(this.theme);
           render(`<div class="p-top"><span>${th.icon} ${th.name}</span><span>${m.total} soal</span></div>
             <div class="p-board"><div class="title-pill" style="font-size:20px;align-self:center">Kenali skill-nya! ${th.start}</div>
-            <p class="foot" style="text-align:center;margin:0">Duluan sampai ${th.finish} petak ${m.goal}. ✅ Benar +1 · 🔥 HOTS +1 · ⚡ Tercepat +1</p>
-            ${ART.tutorialHtml(this.theme, true)}
+            <p class="foot" style="text-align:center;margin:0">Sampai di ${th.finish} petak ${m.goal} lalu bertahan dari serangan sampai waktu skill habis. ✅ Benar +1 · 🔥 HOTS +1 · ⚡ Tercepat +1</p>
+            ${ART.tutorialHtml(this.theme, true, this.allowed)}
             <p class="foot" style="text-align:center">Tunggu host memulai balapan…</p></div>
             <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">0</span></div>`); }
         Sfx.go(); return true;
@@ -661,11 +720,18 @@
           drain: ["🐛", `Disedot ${m.back} petak!`, `Ulat dari ${by} memakan langkahmu → petak ${m.pos}`, "magnet"],
           mud: ["🌧️", "Jalanmu becek!", `${by} menurunkan hujan: ${m.n} soal ke depan maksimal maju 1 petak`, "freeze"],
           reflect: ["👒", "Dipantulkan!", `Capingmu memantulkan serangan ${by} kembali kepadanya`, "blocked"],
+          absorb: ["🤝", "Diakuisisi!", `${by} mengambil ${SKILLS[m.got] ? SKILLS[m.got].icon + " " + SKILLS[m.got].name : "1 skill"}${m.n ? ` dan ${m.n} skill lain bubar` : ""}`, "magnet"],
+          bug: ["🐞", "Aplikasimu nge-bug!", `${by} mengirim bug: jawaban benar berikutnya tidak membuatmu maju`, "freeze"],
+          nda: ["📜", "NDA bekerja!", `Serangan ${by} batal & dia kena denda 1 soal`, "blocked"],
+          fined: ["📜", "Kena denda NDA!", `${by} punya Kontrak NDA — kamu tidak bisa menjawab soal berikutnya`, "freeze"],
         }[m.kind] || ["⚡", "Kena serangan!", by, "bomb"];
-        const own = SKILLS[m.skill]; if (own && !["blocked", "steal", "quake", "reflect"].includes(m.kind)) { T[0] = own.icon; T[1] = `${own.name}!`; }
+        const own = SKILLS[m.skill]; if (own && !["blocked", "steal", "quake", "reflect", "nda", "fined", "absorb"].includes(m.kind)) { T[0] = own.icon; T[1] = `${own.name}!`; }
         if (m.pos != null) this.pos = m.pos;
         if (m.kind === "blocked") this.shield = false;
         if (m.kind === "reflect" && this.st) this.st.rf = false;
+        if (m.kind === "nda" && this.st) this.st.nda = false;
+        if (m.kind === "bug") this.st = { ...(this.st || {}), bug: true };
+        if (m.kind === "absorb") { this.inv = []; this.mRefreshInv(); }
         if (m.kind === "mud") this.st = { ...(this.st || {}), mud: m.n };
         fx({ icon: T[0], title: T[1], sub: T[2], kind: T[3], ms: 2300 });
         try { navigator.vibrate && navigator.vibrate(m.kind === "blocked" ? 60 : [200, 80, 200]); } catch {}
@@ -792,17 +858,45 @@
     }).join("");
     const st = this.st || {};
     const status = [(this.theme === "tea") ? `🍃 Daun teh <b>${Math.min(3, st.lv || 0)}/3</b>` : "", this.shield ? "🛡️ Perisai aktif" : "", this.clueNext ? "💡 Bocoran siap" : "",
-      st.rf ? "👒 Caping siap memantul" : "", st.dbl ? "🍵 Langkah 2× siap" : "", st.mud ? `🌧️ Becek ${st.mud} soal` : "", st.seed ? "🌱 Tunas sedang tumbuh" : ""].filter(Boolean).join(" · ");
-    return `<div class="inv" id="inv"><h3>🎒 Senjata & Skill <small>${inv.length}/${MAX_INV}</small></h3>${status ? `<div class="inv-status">${status}</div>` : ""}<div class="slots">${slots}</div></div>`;
+      st.rf ? "👒 Caping siap memantul" : "", st.dbl ? "🍵 Langkah 2× siap" : "", st.mud ? `🌧️ Becek ${st.mud} soal` : "", st.seed ? "🌱 Tunas sedang tumbuh" : "", st.nda ? "📜 NDA aktif" : "", st.mentor ? "🧑‍🏫 Mentor siap" : "", st.bug ? "🐞 Aplikasimu nge-bug" : ""].filter(Boolean).join(" · ");
+    return `<div class="inv" id="inv"><h3>🎒 Senjata & Skill <small>${inv.length}/${MAX_INV}</small><button class="sk-all" id="skAll" type="button">📖 Semua skill</button></h3>${status ? `<div class="inv-status">${status}</div>` : ""}<div class="slots">${slots}</div></div>`;
   };
   Player.mBindInv = function () {
-    document.querySelectorAll("#inv .slot[data-i]").forEach((b) => b.onclick = () => this.mUse(+b.dataset.i));
+    document.querySelectorAll("#inv .slot[data-i]").forEach((b) => b.onclick = () => this.mSkillInfo(+b.dataset.i));
+    const all = document.getElementById("skAll"); if (all) all.onclick = () => this.mSkillGuide();
   };
   Player.mRefreshInv = function () {
     const el = document.getElementById("inv");
     if (el) { el.outerHTML = this.mInvHtml(); this.mBindInv(); }
     const mp = document.getElementById("pmap");
     if (mp) { mp.outerHTML = this.mMapHtml(); this.mBindMap(); }
+  };
+
+  // Ketuk slot = lihat penjelasan skill dulu (efek + contoh), lalu "Pakai"
+  const tgtLabel = (s) => s.target === "pick" ? "⚔️ Serang 1 lawan (pilih target)" : s.target === "auto" ? "🎯 Otomatis ke pemain tepat di depanmu" : s.eff === "quake" ? "💥 Kena semua lawan" : s.eff === "topBack" ? "💥 Kena 3 pemain teratas" : "🙋 Untuk dirimu sendiri";
+  Player.mSheet = function (html) {
+    this.mClosePicker(); this._picking = true;
+    const ov = document.createElement("div"); ov.className = "picker"; ov.id = "picker";
+    ov.innerHTML = `<div class="picker-card">${html}</div>`;
+    document.body.appendChild(ov);
+    ov.onclick = (e) => { if (e.target === ov) this.mClosePicker(); };
+    ov.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => this.mClosePicker());
+    return ov;
+  };
+  Player.mSkillInfo = function (i) {
+    const k = (this.inv || [])[i], s = SKILLS[k]; if (!s) return;
+    Sfx.tick();
+    const ov = this.mSheet(`<div class="skinfo"><span class="ski-i">${s.icon}</span><h3>${s.name}</h3><span class="ski-t">${tgtLabel(s)}</span>
+        <p class="ski-d">${s.desc}</p><p class="ski-ex">💬 Contoh: ${s.ex}</p></div>
+      <button class="btn green" id="skUse">${s.icon} Pakai ${s.name}</button>
+      <button class="btn ghost" data-close>Simpan dulu</button>`);
+    ov.querySelector("#skUse").onclick = () => { this.mClosePicker(); this.mUse(i); };
+  };
+  Player.mSkillGuide = function () {
+    Sfx.tick();
+    this.mSheet(`<h3>📖 Semua skill di ${themeOf(this.theme).icon} ${themeOf(this.theme).name}</h3>
+      <div class="sk-guide">${ART.tutorialHtml(this.theme || "space", true, this.allowed)}</div>
+      <button class="btn ghost" data-close>Tutup</button>`);
   };
 
   Player.mUse = function (i) {
@@ -836,6 +930,21 @@
     }
   };
 
+  // Riwayat serangan: siapa menyerangku & siapa yang kuserang (dari riwayat skill yang disiarkan host)
+  Player.mAtkHtml = function () {
+    const me = this.name, h = (this.skHist || []).filter((e) => e.to && e.to !== "semua lawan" ? (e.to === me || e.n === me) : (e.to === "semua lawan" && e.n !== me));
+    const cnt = (arr) => { const m = {}; arr.forEach((x) => m[x] = (m[x] || 0) + 1); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+    const byMe = cnt(h.filter((e) => e.n === me && e.to !== "semua lawan").map((e) => e.to)), atMe = cnt(h.filter((e) => e.n !== me).map((e) => e.n));
+    const rows = h.slice(0, 12).map((e) => {
+      const mine = e.n === me;
+      return `<div class="ah ${mine ? "out" : "in"}"><span class="ah-i">${e.i}</span><span class="ah-t">${mine ? "<b>Kamu</b>" : `<b>${esc(e.n)}</b>`} ➜ ${e.to === me ? "<b>kamu</b>" : e.to === "semua lawan" ? "semua (termasuk kamu)" : `<b>${esc(e.to)}</b>`} <small>${esc(e.s)}${e.b ? " · 🛡️ ditahan" : ""}</small></span><span class="ah-q">Soal ${e.q}</span></div>`;
+    }).join("");
+    return `<div class="atkbox" id="atkHist"><h3>⚔️ Riwayat serangan</h3>
+      ${h.length ? `<div class="atk-sum">${atMe.length ? `<span>😠 Paling sering menyerangmu: <b>${esc(atMe[0][0])}</b> ${atMe[0][1]}×</span>` : `<span>😇 Belum ada yang menyerangmu</span>`}${byMe.length ? `<span>🎯 Paling sering kamu serang: <b>${esc(byMe[0][0])}</b> ${byMe[0][1]}×</span>` : ""}</div>${rows}`
+        : `<p class="muted" style="margin:0">Belum ada serangan. Siapa yang menyerangmu & siapa yang kamu serang akan tercatat di sini.</p>`}
+    </div>`;
+  };
+
   Player.mRankList = function (rows) {
     const me = rows.findIndex((r) => r.n === this.name);
     const show = rows.slice(0, 5);
@@ -866,12 +975,15 @@
         ${m.dbl ? `<div class="earned">🍵 Teh Hangat: langkahmu 2× lipat!</div>` : ""}
         ${m.mud ? `<div class="earned full">🌧️ Jalan becek: hanya maju 1 petak</div>` : ""}
         ${m.seed ? `<div class="earned">🌱 Tunasmu tumbuh: meloncat maju!</div>` : ""}
+        ${m.bug ? `<div class="earned full">🐞 Bug: jawabanmu benar tapi tidak maju</div>` : ""}
+        ${m.mentor ? `<div class="earned">🧑‍🏫 Mentor mendorongmu maju 1 petak walau salah</div>` : ""}
         ${(this.theme === "tea") && !(m.earned && m.earned.length) ? `<div class="leafbar">${[0, 1, 2].map((i) => `<span class="${i < Math.min(3, m.leaves || 0) ? "on" : ""}">🍃</span>`).join("")}<small>${Math.min(3, m.leaves || 0)}/3 daun · 3 daun = 1 skill</small></div>` : ""}
         ${m.earned && m.earned.length ? `<div class="earned">🎁 Dapat ${m.earned.map((e) => `${SKILLS[e.k].icon} <b>${SKILLS[e.k].name}</b>`).join(" & ")}!</div>` : ""}
         ${m.full ? `<div class="earned full">🎒 Tas penuh (maks ${MAX_INV}) — pakai senjatamu dulu!</div>` : ""}
         ${ok && !(m.earned && m.earned.length) && m.streak > 0 ? `<div>🔥 Beruntun ${m.streak}x${(this.theme || "space") === "space" ? ` · ${nextBonus} benar lagi dapat senjata` : ""}</div>` : ""}
       </div>
       ${explainHtml(m.right, m.exp || "", "phone")}
+      ${C.whoHtml(m.who, this.name, "phone")}
       ${this.mProgress()}
       ${this.mInvHtml()}
       ${this.mMapHtml()}
@@ -889,12 +1001,13 @@
       ${this.mTop(`<span>#${m.rank} dari ${m.total}</span>`)}
       <div class="p-board">
         <div class="title-pill" style="font-size:20px;align-self:center">${themeOf(this.theme).icon} ${themeOf(this.theme).name}</div>
-        ${m.winner ? `<div class="earned">🏁 ${esc(m.winner)} sudah finish!</div>` : ""}
+        ${(m.fin || []).length ? `<div class="earned">🏁 ${m.fin.map(esc).join(", ")} di garis finish — ${m.fin.includes(this.name) ? "bertahan sampai waktu habis untuk menang!" : "serang sekarang sebelum dia menang!"}</div>` : ""}
         ${m.frozenNext ? `<div class="earned full">❄️ Kamu akan dibekukan di soal berikutnya!</div>` : ""}
         ${this.mInvHtml()}
         ${this.mMapHtml()}
         <h3>Posisi <small>Soal ${m.qn}/${m.nq}</small></h3>
         ${this.mRankList(this.mrows)}
+        ${this.mAtkHtml()}
         <p class="foot" style="text-align:center;margin:6px auto 0">Ketuk lawan di peta atau di daftar untuk menyerang ⚔️</p>
       </div>
       <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">${this.score}</span></div>`);

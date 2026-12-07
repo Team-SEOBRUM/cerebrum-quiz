@@ -65,7 +65,7 @@ diambil dari bank soal tiap aplikasi, dan soal 📦 Product Knowledge dibuat dar
 - 🔀 **Urutan pilihan A/B/C/D diacak berbeda untuk setiap peserta**; panjang pilihan diseimbangkan agar "jawaban terpanjang pasti benar" tidak berlaku.
 - 🏆 **Papan peringkat di HP**: tombol Peringkat melayang (tersembunyi saat menjawab) + peringkat setelah tiap soal.
 - 💥 **Animasi & suara skill**: pemakai, target, dan layar host melihat animasi saat skill dipakai.
-- ⏳ **Waktu baca 5 detik**: soal tampil dulu dengan jawaban terkunci, baru timer menjawab berjalan (bonus kecepatan dihitung sejak jawaban dibuka).
+- ⚡ **Tanpa waktu baca**: begitu soal muncul, jawaban langsung bisa dipilih (waktu baca bisa diaktifkan lagi lewat `READ_SECS` di app.js).
 - 💡 **Penjelasan jawaban**: setelah waktu habis, layar host & HP menampilkan jawaban benar + penjelasan singkat (field `e` di bank soal).
 - 🧑‍🎨 **Karakter kustom & interaktif** (`chars.js`): kepala (bentuk, kulit, wajah, rambut/topi), badan (baju, warna, pegangan), karakter unik, latar.
   Karakter berkedip, melambai saat diketuk, lompat saat benar, dan lesu saat salah.
