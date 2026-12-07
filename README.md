@@ -52,7 +52,7 @@ Pilihan **🔎 SEO Mastery** di layar pilih soal (Quiz Interaktif & Balapan Peta
 - Setiap soal punya penjelasan, dan panjang pilihan jawaban diseimbangkan (jawaban terpanjang tidak selalu benar).
 
 ## Soal PT Cerebrum Edukanesia Nusantara
-Pilihan **🧠 PT Cerebrum Edukanesia Nusantara** (`questions-corp.js`, 60 soal) dibuat dari isi cerebrumcorp.id & /about-us/:
+Pilihan **🧠 PT Cerebrum Edukanesia Nusantara** (`questions-corp.js`, 80 soal) dibuat dari penelusuran seluruh cerebrumcorp.id (beranda, About Us, halaman lowongan kerja, blog):
 🏢 Profil & Sejarah · 🎯 Visi, Misi & Goals · 💎 Core Values IMPACT · 📱 Produk & 14 Aplikasi · 🤝 Budaya & Karier,
 masing-masing 4 level (Easy, Normal, Hard, Master). Cara pilih topik & level sama dengan SEO Mastery.
 

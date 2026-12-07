@@ -20,7 +20,7 @@
     document.head.appendChild(s);
   }));
   const loadSeo = () => loadPro("questions-seo.js?v=1", "SEO_BANK");
-  const loadCorp = () => loadPro("questions-corp.js?v=1", "CORP_BANK");
+  const loadCorp = () => loadPro("questions-corp.js?v=2", "CORP_BANK");
   const LV_MULT = { easy: 1, normal: 1.25, hard: 1.5, master: 2 };
 
   // Langkah: pilih aplikasi → pilih jenis soal → lanjut
