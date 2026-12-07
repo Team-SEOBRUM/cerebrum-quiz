@@ -60,6 +60,20 @@
     clearTimeout(a._rt); a._rt = setTimeout(() => a.classList.remove(kind), ms);
   }
   // ===== Ruang tunggu interaktif: karakter bisa jalan-jalan (tap/klik), kirim emote & sapa pemain lain =====
+  // Obrolan bebas: dibersihkan & disaring kata kasar ringan
+  const BADW = /(anjing|anjg|bangsat|babi|kontol|memek|ngentot|tolol|goblok|goblog|bego|kampret|jancok|jancuk|asu|bajingan|fuck|shit|bitch)/gi;
+  const cleanChat = (t) => String(t || "").replace(/[\u0000-\u001f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 60).replace(BADW, (w) => w[0] + "*".repeat(w.length - 1));
+  const MAP_EMOTES = ["🔥 Semangat!", "😂", "😱 Waduh!", "😤 Awas kamu!", "🏃 Kejar aku!", "👏 Keren!", "🙏 Ampun!", "😎 Santai aja", "💪 Ayo!", "🤣 Kena deh!"];
+  // Gelembung komentar melayang (host & HP)
+  const mcBubble = (n, av, x, mine = false) => {
+    let lay = document.getElementById("mcLay");
+    if (!lay) { lay = document.createElement("div"); lay.id = "mcLay"; lay.className = "mc-lay"; document.body.appendChild(lay); }
+    const d = document.createElement("div"); d.className = "mcb" + (mine ? " me" : "");
+    d.innerHTML = `${avHtml(av || "")}<span><b>${esc(n)}</b> ${esc(x)}</span>`;
+    lay.appendChild(d); while (lay.children.length > 4) lay.firstChild.remove();
+    setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 450); }, 4500);
+  };
+  const ROOM_ACTS = { wave: "👋 Sapa", hit: "👊 Pukul", five: "🙌 Tos" };
   const EMOTES = ["👋 Halo!", "🔥 Semangat!", "😂", "😎 Siap menang!", "💃", "❤️", "🤝 Ayo kerja sama!", "😴"];
   const Room = {
     state: new Map(), // key -> {n, av, x, y}
@@ -67,7 +81,7 @@
     clampX: (x) => Math.max(5, Math.min(95, +x || 50)),
     clampY: (y) => Math.max(18, Math.min(94, +y || 60)),
     html(cls = "") {
-      return `<div class="room ${cls}" id="room"><div class="room-deco"><span style="left:4%;top:8%">🪴</span><span style="right:5%;top:7%">🪴</span><span style="left:42%;top:4%">🖼️</span><span style="left:20%;top:6%">🛋️</span><span style="right:24%;top:5%">📚</span><span style="left:50%;top:52%" class="rug"></span></div><div class="room-hint">${cls.includes("host") ? "Ruang tunggu — pemain bisa jalan-jalan dari HP-nya 👣" : "Tap lantai untuk jalan · tap teman untuk menyapa 👋"}</div></div>`;
+      return `<div class="room ${cls}" id="room"><div class="room-deco"><span style="left:4%;top:8%">🪴</span><span style="right:5%;top:7%">🪴</span><span style="left:42%;top:4%">🖼️</span><span style="left:20%;top:6%">🛋️</span><span style="right:24%;top:5%">📚</span><span style="left:50%;top:52%" class="rug"></span></div><div class="room-hint">${cls.includes("host") ? "Ruang tunggu — pemain bisa jalan-jalan dari HP-nya 👣" : "Tap lantai untuk jalan · tap teman: sapa · pukul · tos 👋👊🙌"}</div></div>`;
     },
     mount(box, me, { onTap, onPoke } = {}) {
       this.box = box; this.me = me;
@@ -117,17 +131,35 @@
       e.classList.add("walking"); e.style.left = x + "%"; e.style.top = y + "%"; e.style.zIndex = Math.round(y);
       clearTimeout(e._wt); e._wt = setTimeout(() => e.classList.remove("walking"), ms);
     },
-    say(k, text) {
+    say(k, text, ms = 2600, chat = false) {
       const e = this.el(k); if (!e) return;
-      const b = e.querySelector(".rp-bub"); b.textContent = text;
+      const b = e.querySelector(".rp-bub"); b.textContent = text; b.classList.toggle("chat", chat);
       b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
-      clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("show"), 2600);
+      clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove("show"), ms);
       react(e, "happy", 1200);
     },
-    poke(k, to) {
-      const a = this.state.get(k), e2 = this.el(to); if (!a) return;
-      this.say(k, `👋 Hai ${(this.state.get(to) || {}).n || ""}!`);
-      if (e2) react(e2, "wave", 1600);
+    chat(k, text) {
+      this.say(k, text, 4500, true);
+      const log = document.getElementById("rlog"), s = this.state.get(k);
+      if (log && s) {
+        const d = document.createElement("div"); d.className = "rl" + (k === this.me ? " me" : "");
+        d.innerHTML = `<b>${esc(s.n)}</b> ${esc(text)}`; log.appendChild(d);
+        while (log.children.length > 30) log.firstChild.remove();
+        log.scrollTop = log.scrollHeight;
+      }
+    },
+    poke(k, to, act = "wave") {
+      const a = this.state.get(k), e1 = this.el(k), e2 = this.el(to), tn = (this.state.get(to) || {}).n || ""; if (!a) return;
+      if (act === "hit") {
+        this.say(k, `👊 Rasakan, ${tn}!`, 1800);
+        if (e1) { e1.classList.remove("punch"); void e1.offsetWidth; e1.classList.add("punch"); setTimeout(() => e1.classList.remove("punch"), 500); }
+        if (e2) { setTimeout(() => { this.say(to, pick(["Aduh! 😵", "Auw! 🤕", "Eh?! 😤", "Sakit tau! 😣"]), 1800); e2.classList.remove("knock"); void e2.offsetWidth; e2.classList.add("knock"); setTimeout(() => e2.classList.remove("knock"), 700); }, 250); }
+      } else if (act === "five") {
+        this.say(k, `🙌 Tos, ${tn}!`, 1800); if (e2) setTimeout(() => this.say(to, "🙌 Tos!", 1800), 250);
+      } else {
+        this.say(k, `👋 Hai ${tn}!`);
+        if (e2) react(e2, "wave", 1600);
+      }
     },
   };
   const keep = {
@@ -326,9 +358,14 @@
   }
 
   // ---------- Timer helper ----------
+  // Jeda global saat ada pemain terputus: semua hitung mundur berhenti sampai dia kembali
+  const PAUSE = { on: false, since: 0 };
   function countdown(seconds, onTick, onDone) {
-    const endAt = Date.now() + seconds * 1000; let last = null;
+    let endAt = Date.now() + seconds * 1000, last = null, lt = Date.now();
     const id = setInterval(() => {
+      const now = Date.now();
+      if (PAUSE.on) { endAt += now - lt; lt = now; return; }
+      lt = now;
       const left = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       if (left !== last) { last = left; onTick(left); }
       if (left <= 0) { clearInterval(id); onDone(); }
@@ -561,9 +598,40 @@
         if (p.conn === conn) {
           p.online = false; p.conn = null;
           if (this.phase === "lobby") { this.players.delete(p.key); this.drawPlayers(); }
-          else { this.drawAnswered(); this.checkAllAnswered(); }
+          else { this.drawAnswered(); this.dcUpdate(); this.checkAllAnswered(); }
         }
       }
+    },
+    // Pemain terputus saat game berjalan → semua menunggu (timer & lanjut otomatis berhenti) sampai dia kembali
+    dcUpdate() {
+      const active = this.phase && !["lobby", "end"].includes(this.phase);
+      const wait = active ? [...this.players.values()].filter((p) => !p.online && !p.skipDc) : [];
+      const was = PAUSE.on;
+      let ov = document.getElementById("dcWait");
+      if (!wait.length) {
+        if (ov) ov.remove();
+        if (was) {
+          PAUSE.on = false; clearInterval(this._dcId);
+          if (this.phase === "question" && this.qStart) this.qStart += Date.now() - PAUSE.since; // waktu jeda tidak dihitung
+          try { this.peer.broadcast({ t: "gpause", on: false }); } catch {}
+          toast("▶ Permainan dilanjutkan");
+          this.checkAllAnswered();
+        }
+        return;
+      }
+      if (!was) { PAUSE.on = true; PAUSE.since = Date.now(); }
+      const names = wait.map((p) => p.name);
+      try { this.peer.broadcast({ t: "gpause", on: true, names }); } catch {}
+      if (!ov) { ov = document.createElement("div"); ov.id = "dcWait"; ov.className = "dc-wait"; document.body.appendChild(ov); }
+      const draw = () => {
+        const sec = Math.floor((Date.now() - PAUSE.since) / 1000);
+        ov.innerHTML = `<div class="dc-card"><div class="dc-ico">📶</div><h2>Menunggu pemain tersambung kembali…</h2>
+          <div class="dc-names">${wait.map((p) => `<span>${avHtml(p.av)} ${esc(p.name)}</span>`).join("")}</div>
+          <p>Timer & lanjut otomatis dijeda <b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</b>. Minta mereka membuka link/PIN yang sama lagi.</p>
+          <button class="btn white" id="dcSkip">Lanjut tanpa mereka ▶</button></div>`;
+        ov.querySelector("#dcSkip").onclick = () => { wait.forEach((p) => p.skipDc = true); this.dcUpdate(); };
+      };
+      draw(); clearInterval(this._dcId); this._dcId = setInterval(() => document.getElementById("dcWait") ? draw() : clearInterval(this._dcId), 1000);
     },
     onlinePlayers() { return [...this.players.values()].filter((p) => p.online); },
 
@@ -585,10 +653,10 @@
         if (existing && existing.conn && existing.conn !== conn) { const old = existing.conn; existing.conn = null; try { old.close(); } catch {} }
         const av = cleanAv(msg.av);
         const p = existing || { key, name, av, score: 0, streak: 0, sess: SESS.map(() => 0), move: 0 };
-        p.conn = conn; p.online = true; p.av = av; p.tok = msg.tok;
+        p.conn = conn; p.online = true; p.av = av; p.tok = msg.tok; p.skipDc = false;
         this.players.set(key, p); this._newKey = key;
         conn.send({ t: "joined", ok: true, name: p.name, av: p.av, score: p.score, started: this.phase !== "lobby", rejoin });
-        if (rejoin) toast(`🔄 ${p.name} kembali bergabung`);
+        if (rejoin) { toast(`🔄 ${p.name} kembali bergabung`); this.dcUpdate(); if (PAUSE.on) conn.send({ t: "gpause", on: true, names: [...this.players.values()].filter((x) => !x.online && !x.skipDc).map((x) => x.name) }); }
         if (rejoin && (this.skHist || []).length) conn.send({ t: "skhist", h: this.skHist });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
         else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
@@ -601,7 +669,15 @@
         if (this.phase === "lobby") this.drawPlayers(); else this.drawAnswered();
         return;
       }
-      if (msg.t === "walk" || msg.t === "emote" || msg.t === "poke") { this.roomMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
+      if (msg.t === "mchat") {
+        const p = [...this.players.values()].find((x) => x.conn === conn), now = Date.now();
+        if (!p || this.phase === "lobby" || now - (p._mcT || 0) < 1200) return; p._mcT = now;
+        const x = cleanChat(msg.x); if (!x) return;
+        mcBubble(p.name, p.av, x);
+        try { this.peer.broadcast({ t: "mc", n: p.name, av: p.av, x }); } catch {}
+        return;
+      }
+      if (msg.t === "walk" || msg.t === "emote" || msg.t === "poke" || msg.t === "chat") { this.roomMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "skill") {
         const p = [...this.players.values()].find((x) => x.conn === conn);
         if (p && (RULES.hooks || {}).skill) (RULES.hooks || {}).skill(this, p, msg);
@@ -627,7 +703,7 @@
 
     // ---- Lobby ----
     lobby() {
-      this.phase = "lobby";
+      this.phase = "lobby"; this.dcUpdate && this.dcUpdate();
       const host = location.host || "cerebrum-quiz";
       render(`
         <div class="topbar">
@@ -642,6 +718,7 @@
           <button class="btn green" id="nextBtn" disabled>Mulai →</button>
         </div>
         ${Room.html("host")}
+        <div class="rlog host" id="rlog"></div>
         <div id="players"></div>
         <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
@@ -691,6 +768,9 @@
       const pb = document.getElementById("autoPause");
       const tick = () => {
         if (this._auto !== A || !btn.isConnected) { clearInterval(A.id); return; }
+        const nw = Date.now();
+        if (PAUSE.on) { A.end += nw - (A.lt || nw); A.lt = nw; btn.innerHTML = label + ` <span class="autoc">⏸</span>`; return; }
+        A.lt = nw;
         if (A.paused) { btn.innerHTML = label + ` <span class="autoc">⏸</span>`; return; }
         const left = Math.max(0, Math.ceil((A.end - Date.now()) / 1000));
         btn.innerHTML = label + ` <span class="autoc">${left}</span>`;
@@ -729,8 +809,18 @@
         this.peer.broadcast({ t: "re", k: p.key, e });
       } else if (msg.t === "poke") {
         const to = this.players.get(String(msg.to || "")); if (!to || !to.online || to === p || now - (p._rpT || 0) < 900) return; p._rpT = now;
-        Room.poke(p.key, to.key);
-        this.peer.broadcast({ t: "rp", k: p.key, to: to.key });
+        const a = ROOM_ACTS[msg.a] ? msg.a : "wave";
+        Room.poke(p.key, to.key, a);
+        this.peer.broadcast({ t: "rp", k: p.key, to: to.key, a });
+        if (a === "hit") { // terpental menjauh dari pemukul
+          const dir = (to.rx ?? 50) >= (p.rx ?? 50) ? 1 : -1;
+          to.rx = Room.clampX((to.rx ?? 50) + dir * 9);
+          setTimeout(() => { Room.walk(to.key, to.rx, to.ry ?? 60); try { this.peer.broadcast({ t: "rw", k: to.key, x: Math.round(to.rx), y: Math.round(to.ry ?? 60) }); } catch {} }, 250);
+        }
+      } else if (msg.t === "chat") {
+        const x = cleanChat(msg.x); if (!x || now - (p._rcT || 0) < 1200) return; p._rcT = now;
+        Room.chat(p.key, x);
+        this.peer.broadcast({ t: "rc", k: p.key, x });
       }
     },
 
@@ -835,7 +925,7 @@
       this.qi++;
       if (this.qi >= this.deck.length) return this.finish();
       const q = this.deck[this.qi]; const s = this.sess();
-      this.phase = "question"; this.answers = new Map(); this.qStart = Date.now() + READ_SECS * 1000;
+      this.phase = "question"; this.answers = new Map(); this.qStart = Date.now() + READ_SECS * 1000; this.dcUpdate();
       render(`
         <div class="q-head">${esc(q.q)}</div>
         <div class="q-mid">
@@ -876,6 +966,7 @@
     checkAllAnswered() {
       if (this.phase !== "question") return;
       const online = this.onlinePlayers().filter((p) => !p.frozen && !this.isPrevWinner(p));
+      if (PAUSE.on) return;
       if (online.length && online.every((p) => this.answers.has(p.key))) setTimeout(() => (this.mode === "map" ? this.mReveal() : this.reveal()), 400);
     },
     rankOf() {
@@ -1079,7 +1170,7 @@
       if (!last) this.autoNext("send:" + s, 15);
     },
     prizeFinish() {
-      this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop();
+      this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop(); this.dcUpdate();
       const wins = SESS.map((sx, s) => ({ sx, s, p: this.players.get((this.sessWinners || [])[s]) || null }));
       const { sorted, rank } = this.rankOf();
       for (const p of this.players.values()) {
@@ -1153,7 +1244,7 @@
     },
     finish() {
       if (RULES.prize) return this.prizeFinish();
-      this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop();
+      this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop(); this.dcUpdate();
       const { sorted, rank } = this.rankOf();
       for (const p of this.players.values()) this.send(p, { t: "end", rank: rank(p), score: p.score, total: sorted.length, sess: p.sess });
       const champs = SESS.map((sx, s) => {
@@ -1373,6 +1464,8 @@
           <div class="room-title"><b>${title}</b><small>${sub}</small></div>
           ${Room.html("phone")}
           <div class="emotes">${EMOTES.map((e, i) => `<button class="emo" data-e="${i}">${e}</button>`).join("")}</div>
+          <form class="rchat" id="rchat" autocomplete="off"><input id="rcIn" maxlength="60" placeholder="💬 Ketik pesan untuk semua…" enterkeyhint="send"><button class="btn green" type="submit">Kirim</button></form>
+          <div class="rlog" id="rlog"></div>
           <button class="btn outline" id="editChar">✏️ Ubah karakter</button>
         </div>
         <div class="p-bottom"><span>${esc(this.name || "")}</span><span class="score-tag">${this.score}</span></div>`);
@@ -1383,15 +1476,32 @@
           const now = Date.now(); if (now - (this._wT || 0) < 150) return; this._wT = now;
           Room.walk(me, x, y); send({ t: "walk", x: Math.round(x), y: Math.round(y) });
         },
-        onPoke: (k) => {
+        onPoke: (k) => this.roomActMenu(k, (a) => {
           const now = Date.now(); if (now - (this._pT || 0) < 1000) return; this._pT = now;
-          Sfx.join(); Room.poke(me, k); send({ t: "poke", to: k });
-        },
+          Sfx.join(); Room.poke(me, k, a); send({ t: "poke", to: k, a });
+        }),
       });
+      document.getElementById("rchat").onsubmit = (ev) => {
+        ev.preventDefault(); const inp = document.getElementById("rcIn"), x = cleanChat(inp.value);
+        const now = Date.now(); if (!x || now - (this._cT || 0) < 1200) return; this._cT = now;
+        inp.value = ""; Sfx.tick(); Room.chat(me, x); send({ t: "chat", x });
+      };
       document.querySelectorAll(".emo").forEach((b) => b.onclick = () => {
         const now = Date.now(); if (now - (this._eT || 0) < 1000) return; this._eT = now;
         Sfx.tick(); Room.say(me, EMOTES[+b.dataset.e]); send({ t: "emote", e: +b.dataset.e });
       });
+    },
+    // Menu saat mengetuk teman di ruang tunggu: sapa / pukul / tos
+    roomActMenu(k, go) {
+      const box = document.getElementById("room"), e = Room.el(k); if (!box || !e) return;
+      box.querySelectorAll(".rmenu").forEach((m) => m.remove());
+      const m = document.createElement("div"); m.className = "rmenu";
+      m.style.left = e.style.left; m.style.top = e.style.top;
+      const lx = parseFloat(e.style.left) || 50; m.style.setProperty("--mx", lx > 62 ? "-92%" : lx < 38 ? "-8%" : "-50%");
+      m.innerHTML = Object.entries(ROOM_ACTS).map(([a, t]) => `<button data-a="${a}">${t}</button>`).join("");
+      box.appendChild(m);
+      m.onclick = (ev) => { ev.stopPropagation(); const b = ev.target.closest("button"); m.remove(); if (b) go(b.dataset.a); };
+      setTimeout(() => m.isConnected && m.remove(), 4000);
     },
     // Bilah hitung mundur "waktu pakai skill" sebelum soal berikutnya otomatis dimulai
     autoBar(msg) {
@@ -1415,10 +1525,16 @@
         if (this.roomOn && !document.getElementById("room") && document.getElementById("pWait") == null && this._wait && this._wait[3] && document.querySelector(".big-emoji")) this.backToWaiting();
       } else if (msg.t === "rw") { if (msg.k !== me) Room.walk(msg.k, msg.x, msg.y); }
       else if (msg.t === "re") { if (msg.k !== me && EMOTES[msg.e]) Room.say(msg.k, EMOTES[msg.e]); }
+      else if (msg.t === "rc") { if (msg.k !== me) Room.chat(msg.k, cleanChat(msg.x)); }
       else if (msg.t === "rp") {
         if (msg.k === me) return;
-        Room.poke(msg.k, msg.to);
-        if (msg.to === me) { Sfx.join(); const n = (Room.state.get(msg.k) || {}).n || "Teman"; toast(`👋 ${n} menyapamu!`); }
+        const a = ROOM_ACTS[msg.a] ? msg.a : "wave";
+        Room.poke(msg.k, msg.to, a);
+        if (msg.to === me) {
+          const n = (Room.state.get(msg.k) || {}).n || "Teman";
+          if (a === "hit") { Sfx.wrong(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {} toast(`👊 ${n} memukulmu! Balas?`); }
+          else { Sfx.join(); toast(a === "five" ? `🙌 ${n} mengajakmu tos!` : `👋 ${n} menyapamu!`); }
+        }
       }
     },
     backToWaiting() {
@@ -1429,7 +1545,9 @@
 
     onMsg(msg) {
       if (!msg || typeof msg !== "object") return;
-      if (/^r(roster|w|e|p)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
+      if (msg.t === "mc") { this.mcRecv(msg); return; }
+      if (msg.t === "gpause") { this.gPause(msg); return; }
+      if (/^r(roster|w|e|p|c)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
       if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }
       if (msg.t === "getready" || msg.t === "lobby") this.skHistUpd([]);
@@ -1464,6 +1582,45 @@
       if (document.getElementById("lbFab")) return;
       const b = document.createElement("button"); b.id = "lbFab"; b.className = "lb-fab"; b.innerHTML = "🏆<small>Peringkat</small>";
       b.onclick = () => this.lbOpen(); document.body.appendChild(b);
+      const c = document.createElement("button"); c.id = "mcFab"; c.className = "mc-fab"; c.innerHTML = "💬<small>Chat</small>";
+      c.onclick = () => this.mcOpen(); document.body.appendChild(c);
+    },
+    // Emote & komentar saat balapan peta (dikirim lewat host ke semua)
+    mcOpen() {
+      Sfx.tick();
+      document.getElementById("picker")?.remove();
+      const ov = document.createElement("div"); ov.className = "picker"; ov.id = "picker";
+      ov.innerHTML = `<div class="picker-card"><h3>💬 Kirim emote / komentar</h3>
+        <div class="emotes">${MAP_EMOTES.map((e, i) => `<button class="emo" data-e="${i}">${e}</button>`).join("")}</div>
+        <form class="rchat" id="mcForm" autocomplete="off"><input id="mcIn" maxlength="60" placeholder="Tulis komentar…" enterkeyhint="send"><button class="btn green" type="submit">Kirim</button></form>
+        <div class="rlog" id="mcLog">${(this.mcLog || []).map((m) => `<div class="rl${m.n === this.name ? " me" : ""}"><b>${esc(m.n)}</b> ${esc(m.x)}</div>`).join("")}</div>
+        <button class="btn ghost" id="mcClose">Tutup</button></div>`;
+      document.body.appendChild(ov);
+      const close = () => ov.remove();
+      ov.onclick = (e) => { if (e.target === ov) close(); };
+      document.getElementById("mcClose").onclick = close;
+      const send = (x) => {
+        const now = Date.now(); if (!x || now - (this._mcT || 0) < 1500) { toast("Tunggu sebentar ya…"); return; } this._mcT = now;
+        try { this.conn && this.conn.send({ t: "mchat", x }); } catch {}
+        Sfx.tick(); close();
+      };
+      ov.querySelectorAll(".emo").forEach((b) => b.onclick = () => send(MAP_EMOTES[+b.dataset.e]));
+      document.getElementById("mcForm").onsubmit = (ev) => { ev.preventDefault(); send(cleanChat(document.getElementById("mcIn").value)); };
+      const lg = document.getElementById("mcLog"); lg.scrollTop = lg.scrollHeight;
+    },
+    gPause(m) {
+      PAUSE.on = !!m.on; if (m.on) PAUSE.since = Date.now();
+      let ov = document.getElementById("dcWait");
+      if (!m.on) { if (ov) ov.remove(); toast("▶ Permainan dilanjutkan"); return; }
+      if (!ov) { ov = document.createElement("div"); ov.id = "dcWait"; ov.className = "dc-wait"; document.body.appendChild(ov); }
+      ov.innerHTML = `<div class="dc-card"><div class="dc-ico">📶</div><h2>Permainan dijeda</h2><p>Menunggu <b>${(m.names || []).map(esc).join(", ")}</b> tersambung kembali… Timer ikut berhenti, tenang saja.</p></div>`;
+    },
+    mcRecv(m) {
+      const x = cleanChat(m.x); if (!x) return;
+      this.mcLog = [...(this.mcLog || []), { n: m.n, x }].slice(-20);
+      const lg = document.getElementById("mcLog");
+      if (lg) { lg.insertAdjacentHTML("beforeend", `<div class="rl${m.n === this.name ? " me" : ""}"><b>${esc(m.n)}</b> ${esc(x)}</div>`); lg.scrollTop = lg.scrollHeight; }
+      mcBubble(m.n, m.av, x, m.n === this.name);
     },
     skHistUpd(h) {
       const prev = (this.skHist || []).length;

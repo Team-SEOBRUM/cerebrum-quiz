@@ -264,7 +264,7 @@
 
   Host.mAsk = function () {
     const q = this.deck[this.qi];
-    this.phase = "question"; this.answers = new Map(); this.qStart = Date.now() + READ_SECS * 1000;
+    this.phase = "question"; this.answers = new Map(); this.qStart = Date.now() + READ_SECS * 1000; this.dcUpdate();
     this.qTime = q.hots ? Math.round(this.time * 1.5) : this.time;
     for (const p of this.players.values()) {
       ensure(p);
@@ -621,7 +621,7 @@
   };
 
   Host.mFinish = function () {
-    this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop();
+    this.phase = "end"; this.stopTimer && this.stopTimer(); Music.stop(); this.dcUpdate();
     const ps = [...this.players.values()].map(ensure)
       .sort((a, b) => (b === this.winner) - (a === this.winner) || b.pos - a.pos || b.score - a.score);
     ps.forEach((p, i) => this.send(p, { t: "end", mode: "map", rank: i + 1, total: ps.length, pos: p.pos, goal: GOAL, score: p.score, correct: p.correct, nq: this.deck.length }));

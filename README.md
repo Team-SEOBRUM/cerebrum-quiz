@@ -16,7 +16,8 @@ Ada juga **🎯 Main Solo** untuk latihan sendiri tanpa PIN.
 Saat klik **Jadi Host**, pilih salah satu:
 - **🏆 Quiz Interaktif** — 4 sesi bertopik × 15 soal (bisa 5/10/15), tiap sesi soal baru & juara 1-2-3 sendiri, lalu juara umum:
   1. 🧠 Product Knowledge · 2. 🎓 UTBK · 3. 🏛️ CPNS · 4. 🔎 SEO. Soal diatur lewat field `cat` di `questions.js` (pk/utbk/cpns/seo).
-- **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak; pertama sampai 🏁 menang.
+- **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish
+  masih bisa diserang & dimundurkan selama waktu pakai skill; pemenang dikunci saat waktu skill habis (yang paling awal sampai & masih bertahan).
   Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,
   cara dapat skill & petak spesial sendiri (`mapart.js`). Sebelum mulai, layar host & HP menjelaskan setiap skill + contohnya.
   | Peta | Cara dapat skill | Skill | Petak spesial |
@@ -25,7 +26,12 @@ Saat klik **Jadi Host**, pilih salah satu:
   | 🏴‍☠️ Pulau Harta Karun | berhenti di petak 💰 / benar HOTS | 💥 Meriam · 🐙 Kraken · 🦜 Beo Pencuri · 🌀 Pusaran Laut · ⛵ Angin Buritan · ⚓ Jangkar · 🔭 Teropong | 💰 harta · 🌀 −2 |
   | 🌋 Kepulauan Ajaib | lewati bendera 🚩 pulau / 2x beruntun | 🌋 Letusan (semua lawan −1) · 🌨️ Badai Salju · 🌊 Ombak · 🪨 Longsor · 🌸 Sakura · 🌈 Pelangi · 🐢 Cangkang · 🔮 Bola Ramal | 🚩 · 🔥 −1 · 🌈 +2 |
   | 🍵 Kebun Teh | kumpulkan 3 🍃 daun teh (benar +1, tercepat +1, HOTS +1, petak 🌿 +2) | 🍵 Teh Hangat (langkah 2×) · 🐛 Ulat Daun (sedot 2 petak) · 🌧️ Hujan Deras (lawan maks maju 1 selama 2 soal) · 👒 Caping Pantul (pantulkan serangan) · 🚂 Lori Teh (susul pemain di depan) · 🫖 Poci Ajaib (salin skill terakhir lawan) · 🌱 Tunas Teh (2 soal lagi maju 4) | 🌿 +2 daun · 🌫️ −1 · 🛤️ +2 |
+  | 🦄 Start-Up Edutech | benar saat posisimu di separuh bawah klasemen (pendanaan untuk yang mengejar) / petak 🤝 Investor / benar HOTS | 🤝 Akuisisi (ambil 1 skill lawan, sisanya bubar) · 🐞 Bug Kiriman (benar berikutnya tidak maju) · 🔌 Server Down (3 teratas −1) · 🧑‍🏫 Mentor (salah tetap maju 1) · 🔄 Pivot (maju sebanyak lawan di depan, maks 4) · 💸 Seed Funding (maju 1 + skill acak) · 📜 Kontrak NDA (tahan serangan, penyerang dibekukan) | 🤝 Investor (skill) · 🐞 Bug Server (−2) · 📈 Viral (+2) · 😵 Burnout (beku 1 soal) |
   | 🚀 Galaksi Zathura | 3x beruntun / benar HOTS | ❄️ Freeze · 💣 Bom · 🕳️ Lubang Hitam · 🌀 Tukar Posisi · 🚀 Roket · ⭐ Bintang Jatuh · 🛡️ Perisai · 💡 Bocoran | 🌌 +2 · ☄️ −1 |
+  Host bisa **mematikan skill tertentu** di pengaturan peta (semua mati = balapan murni). Di HP, ketuk slot skill untuk melihat
+  penjelasan + contoh sebelum memakainya, dan tombol **📖 Semua skill** menampilkan panduan lengkap peta itu.
+  Di papan peta HP ada **⚔️ Riwayat serangan**: siapa yang paling sering menyerangmu & siapa yang kamu serang.
+  Tombol **💬 Chat** di HP mengirim emote/komentar yang muncul sebagai gelembung di layar host & semua HP.
   Soal HOTS bawaan didahului layar **clue** (`questions-hots.js`). Skill lawan terlihat di peta & daftar posisi.
 
 - **✍️ Duel Penulis** — quiz penulisan artikel (34 soal di `writer.js`, pilih 10/15/20 soal) dengan skill.
@@ -45,6 +51,11 @@ Pilihan **🔎 SEO Mastery** di layar pilih soal (Quiz Interaktif & Balapan Peta
 - Balapan Peta: soal makin sulit seiring permainan; soal Hard/Master menjadi soal 🔥 HOTS.
 - Setiap soal punya penjelasan, dan panjang pilihan jawaban diseimbangkan (jawaban terpanjang tidak selalu benar).
 
+## Soal PT Cerebrum Edukanesia Nusantara
+Pilihan **🧠 PT Cerebrum Edukanesia Nusantara** (`questions-corp.js`, 60 soal) dibuat dari isi cerebrumcorp.id & /about-us/:
+🏢 Profil & Sejarah · 🎯 Visi, Misi & Goals · 💎 Core Values IMPACT · 📱 Produk & 14 Aplikasi · 🤝 Budaya & Karier,
+masing-masing 4 level (Easy, Normal, Hard, Master). Cara pilih topik & level sama dengan SEO Mastery.
+
 ## Soal per aplikasi
 Setelah memilih **Quiz Interaktif** atau **Balapan Peta**, host memilih sumber soal: **soal bawaan** atau salah satu aplikasi
 (Cerebrum, JadiASN, JadiPPPK, JadiBUMN, JadiSekdin, JadiOJK, JadiPCPM, JadiPrajurit, JagoTPA, TOEFL Academy, JagoUKP, JadiPPG, Psikotes Kerja),
@@ -55,12 +66,18 @@ diambil dari bank soal tiap aplikasi, dan soal 📦 Product Knowledge dibuat dar
 ## Fitur di semua mode
 - 🛋️ **Ruang tunggu interaktif**: setelah peserta klik "Oke, gas! 🚀", mereka masuk ruang tunggu bersama. Tap/klik lantai untuk
   menggerakkan karakter (jalan-jalan), tap karakter teman untuk menyapa (👋 muncul notifikasi di HP teman), dan kirim emote/sapaan cepat.
+  Ketuk teman untuk memilih **👋 Sapa / 👊 Pukul (teman terpental + "Aduh!") / 🙌 Tos**, dan ketik **obrolan bebas** (maks 60 huruf,
+  kata kasar disensor) yang muncul sebagai gelembung di atas karakter dan di log obrolan.
   Ruangan yang sama tampil di layar host. Gerakan dikirim lewat satu topik siaran (`/all`) agar ringan untuk banyak pemain.
 - ⏩ **Lanjut otomatis**: penjelasan, papan peringkat/peta, dan pergantian sesi berlanjut sendiri dengan hitung mundur di tombol host
   (host tetap bisa klik lebih cepat atau tekan **⏸ Jeda**). Di Balapan Peta & Duel Penulis ada **waktu pakai skill 15 detik** sebelum
   soal berikutnya, dengan bilah hitung mundur di HP peserta.
 - 📜 **Riwayat skill lawan**: di HP, tombol 🏆 punya tab **Riwayat skill** (siapa memakai skill apa ke siapa, di soal ke berapa).
   Tanda merah menunjukkan jumlah skill baru yang dipakai lawan; skill yang mengenai kamu disorot.
+- 👥 **Siapa benar & salah**: setelah tiap soal, layar host & HP semua peserta menampilkan daftar pemain yang menjawab benar
+  (urut tercepat), salah, tidak menjawab, atau dibekukan.
+- 📶 **Tunggu pemain terputus**: kalau ada peserta terputus di tengah game, permainan otomatis dijeda (timer soal & lanjut otomatis berhenti,
+  muncul layar "Menunggu … tersambung kembali" di host & HP). Begitu dia masuk lagi, game lanjut; host juga bisa pilih **Lanjut tanpa mereka**.
 - 🔢 **Nomor soal** ("SOAL n / total") di layar host & HP, latar berbeda tiap soal, dan stiker meme lucu (orisinal) di setiap soal.
 - 🔀 **Urutan pilihan A/B/C/D diacak berbeda untuk setiap peserta**; panjang pilihan diseimbangkan agar "jawaban terpanjang pasti benar" tidak berlaku.
 - 🏆 **Papan peringkat di HP**: tombol Peringkat melayang (tersembunyi saat menjawab) + peringkat setelah tiap soal.

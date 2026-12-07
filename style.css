@@ -1002,3 +1002,43 @@ body.t-edutech:not([data-qbg]) { background: linear-gradient(160deg, #1d2a8a, #0
 .whoans .none .wn { opacity: .7; }
 .whoans .wn.me { outline: 2px solid var(--accent); }
 .whoans.host { max-height: 22vh; overflow: auto; }
+/* ===== Ruang tunggu: obrolan & aksi ===== */
+.rp-bub.chat { white-space: normal; width: max-content; max-width: 170px; text-align: center; line-height: 1.25; }
+.room.host .rp-bub.chat { max-width: 240px; font-size: 15px; }
+.rchat { display: flex; gap: 6px; width: 100%; max-width: 560px; }
+.rchat input { flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; background: rgba(255,255,255,.12); color: inherit; }
+.rchat .btn { padding: 8px 14px; font-size: 14px; }
+.rlog { width: 100%; max-width: 560px; max-height: 120px; overflow: auto; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.rlog:empty { display: none; }
+.rlog .rl { background: rgba(255,255,255,.07); border-radius: 9px; padding: 4px 9px; }
+.rlog .rl.me { background: rgba(212,255,58,.14); }
+.rlog .rl b { margin-right: 4px; }
+.rlog.host { max-width: 1100px; width: calc(100% - 32px); margin: 6px auto 0; max-height: 90px; }
+.rmenu { position: absolute; transform: translate(var(--mx, -50%), 8px); z-index: 200; display: flex; gap: 4px; background: #1d1440; padding: 5px; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.rmenu button { border: 0; background: rgba(255,255,255,.14); color: #fff; font: inherit; font-size: 13px; font-weight: 800; padding: 7px 9px; border-radius: 9px; white-space: nowrap; }
+.rp.punch .rp-body { animation: rpPunch .45s ease; }
+.rp.knock .rp-body { animation: rpKnock .65s ease; }
+@keyframes rpPunch { 30% { transform: translateX(10px) scale(1.15); } }
+@keyframes rpKnock { 20% { transform: rotate(-25deg) translateY(-8px); filter: brightness(1.6); } 50% { transform: rotate(18deg); } }
+/* ===== Emote & komentar saat balapan peta ===== */
+.mc-fab { position: fixed; right: 12px; bottom: 78px; z-index: 40; width: 54px; height: 54px; border-radius: 50%; border: 0; background: #7c5cff; color: #fff; font-size: 22px; display: none; flex-direction: column; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 6px 0 #0008, 0 0 0 3px #000; }
+.mc-fab small { font-size: 9px; font-weight: 800; margin-top: 2px; }
+body.mapmode:not(.hosting) .mc-fab { display: flex; }
+body:has(.picker) .mc-fab, body:has(#fx.show) .mc-fab { display: none !important; }
+.mc-lay { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; width: min(92vw, 520px); }
+body.hosting .mc-lay { left: auto; right: 18px; top: 110px; transform: none; align-items: flex-end; width: 360px; }
+.mcb { display: flex; align-items: center; gap: 8px; background: #fff; color: #1a1a1a; border-radius: 16px; padding: 6px 12px 6px 6px; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-size: 14px; animation: mcIn .35s cubic-bezier(.2,1.6,.4,1); max-width: 100%; transition: opacity .4s, transform .4s; }
+body.hosting .mcb { font-size: 17px; }
+.mcb .avt { width: 30px; height: 30px; flex: none; }
+.mcb.me { background: #d4ff3a; }
+.mcb.out { opacity: 0; transform: translateY(-10px); }
+@keyframes mcIn { from { transform: scale(.5); opacity: 0; } }
+/* ===== Jeda: pemain terputus ===== */
+.dc-wait { position: fixed; inset: 0; z-index: 500; background: rgba(5,5,15,.78); display: grid; place-items: center; padding: 16px; backdrop-filter: blur(3px); }
+.dc-card { background: #17122e; border: 2px solid #7c5cff; border-radius: 18px; padding: 22px; max-width: 460px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; box-shadow: 0 12px 0 #0008; }
+.dc-card h2 { margin: 0; font-size: 22px; }
+.dc-card p { margin: 0; opacity: .85; }
+.dc-ico { font-size: 46px; animation: finPulse 1s infinite alternate; }
+.dc-names { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.dc-names span { background: rgba(255,255,255,.1); border-radius: 999px; padding: 4px 10px 4px 4px; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.dc-names .avt { width: 28px; height: 28px; }
