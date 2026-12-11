@@ -23,6 +23,7 @@ Saat klik **Jadi Host**, pilih salah satu:
   - Tenaga tim = **% anggota yang menjawab benar** (adil walau jumlah anggota beda). Tiap selisih **25%** = 1 langkah.
   - **⚡ Tarikan Kilat** +1 untuk tim penjawab benar tercepat; **🤝 Tarikan Serempak** +1 bila semua anggota tim benar.
   - Maksimal 3 langkah per soal. Soal habis → tim yang talinya di sisinya menang; tepat di tengah → **🔥 Sudden Death** (maks 5 soal tambahan).
+  - Arena tarik tambang tampil juga di HP peserta (saat soal & hasil, dengan animasi tali bergeser dan penanda KAMU).
   - **🏅 MVP** tiap tim = tarikan terbanyak. Pemain yang keluar-masuk tetap di timnya; pemain telat masuk tim yang lebih sedikit.
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish
   masih bisa diserang & dimundurkan selama waktu pakai skill; pemenang dikunci saat waktu skill habis (yang paling awal sampai & masih bertahan).
@@ -83,6 +84,9 @@ bukan latihan soal ujian: tujuannya melatih pemahaman tim tentang tiap aplikasi 
   game tidak dimulai dan host diminta memilih sumber lain. Tim Squad tidak bisa dimulai dengan kurang dari 2 pemain.
 
 ## Fitur di semua mode
+- Ruang tunggu: ketuk teman → 👋 Sapa / 👊 Pukul / 🦵 Tendang / 🙌 Tos. Pukulan & tendangan membuat teman **terpental** (tendangan lebih jauh). Tombol **tarian**: 💃 Goyang, 🕺 Disko, 🤖 Robot, 🌀 Putar, 🦘 Lompat, 🌊 Ombak.
+- Pop-up "menunggu pemain tersambung kembali" menampilkan **PIN room** agar pemain mudah masuk lagi.
+- Balapan Peta: sidebar host menampilkan **daftar skill peta & keterangannya**.
 - 🛋️ **Ruang tunggu interaktif**: setelah peserta klik "Oke, gas! 🚀", mereka masuk ruang tunggu bersama. Tap/klik lantai untuk
   menggerakkan karakter (jalan-jalan), tap karakter teman untuk menyapa (👋 muncul notifikasi di HP teman), dan kirim emote/sapaan cepat.
   Ketuk teman untuk memilih **👋 Sapa / 👊 Pukul (teman terpental + "Aduh!") / 🙌 Tos**, dan ketik **obrolan bebas** (maks 60 huruf,

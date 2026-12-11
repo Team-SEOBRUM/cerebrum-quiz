@@ -73,7 +73,8 @@
     lay.appendChild(d); while (lay.children.length > 4) lay.firstChild.remove();
     setTimeout(() => { d.classList.add("out"); setTimeout(() => d.remove(), 450); }, 4500);
   };
-  const ROOM_ACTS = { wave: "👋 Sapa", hit: "👊 Pukul", five: "🙌 Tos" };
+  const ROOM_ACTS = { wave: "👋 Sapa", hit: "👊 Pukul", kick: "🦵 Tendang", five: "🙌 Tos" };
+  const DANCES = [["goyang", "💃 Goyang"], ["disko", "🕺 Disko"], ["robot", "🤖 Robot"], ["putar", "🌀 Putar"], ["lompat", "🦘 Lompat"], ["ombak", "🌊 Ombak"]];
   const EMOTES = ["👋 Halo!", "🔥 Semangat!", "😂", "😎 Siap menang!", "💃", "❤️", "🤝 Ayo kerja sama!", "😴"];
   const Room = {
     state: new Map(), // key -> {n, av, x, y}
@@ -148,12 +149,25 @@
         log.scrollTop = log.scrollHeight;
       }
     },
+    dance(k, d) {
+      const e = this.el(k), x = DANCES.find((v) => v[0] === d); if (!e || !x) return;
+      this.say(k, x[1], 2600);
+      DANCES.forEach((v) => e.classList.remove("dn-" + v[0])); void e.offsetWidth; e.classList.add("dn-" + d);
+      clearTimeout(e._dn); e._dn = setTimeout(() => e.classList.remove("dn-" + d), 3000);
+    },
     poke(k, to, act = "wave") {
       const a = this.state.get(k), e1 = this.el(k), e2 = this.el(to), tn = (this.state.get(to) || {}).n || ""; if (!a) return;
-      if (act === "hit") {
-        this.say(k, `👊 Rasakan, ${tn}!`, 1800);
-        if (e1) { e1.classList.remove("punch"); void e1.offsetWidth; e1.classList.add("punch"); setTimeout(() => e1.classList.remove("punch"), 500); }
-        if (e2) { setTimeout(() => { this.say(to, pick(["Aduh! 😵", "Auw! 🤕", "Eh?! 😤", "Sakit tau! 😣"]), 1800); e2.classList.remove("knock"); void e2.offsetWidth; e2.classList.add("knock"); setTimeout(() => e2.classList.remove("knock"), 700); }, 250); }
+      if (act === "hit" || act === "kick") {
+        const kick = act === "kick", cls = kick ? "kickp" : "punch", fly = kick ? "flyb" : "fly";
+        this.say(k, kick ? `🦵 Hiyaa, ${tn}!` : `👊 Rasakan, ${tn}!`, 1800);
+        if (e1) { e1.classList.remove(cls); void e1.offsetWidth; e1.classList.add(cls); setTimeout(() => e1.classList.remove(cls), 600); }
+        if (e2) setTimeout(() => {
+          this.say(to, pick(kick ? ["Terbaaang! 😵‍💫", "Waaa! 🚀", "Pental! 💫"] : ["Aduh! 😵", "Auw! 🤕", "Eh?! 😤", "Sakit tau! 😣"]), 1800);
+          const left = (parseFloat(e2.style.left) || 50) < (parseFloat((e1 || e2).style.left) || 50);
+          e2.style.setProperty("--fd", left ? "-1" : "1");
+          e2.classList.remove("fly", "flyb"); void e2.offsetWidth; e2.classList.add(fly); setTimeout(() => e2.classList.remove(fly), 900);
+          const b = document.createElement("div"); b.className = "rp-boom"; b.textContent = kick ? "💥" : "💢"; e2.appendChild(b); setTimeout(() => b.remove(), 700);
+        }, 220);
       } else if (act === "five") {
         this.say(k, `🙌 Tos, ${tn}!`, 1800); if (e2) setTimeout(() => this.say(to, "🙌 Tos!", 1800), 250);
       } else {
@@ -640,7 +654,8 @@
         const sec = Math.floor((Date.now() - PAUSE.since) / 1000);
         ov.innerHTML = `<div class="dc-card"><div class="dc-ico">📶</div><h2>Menunggu pemain tersambung kembali…</h2>
           <div class="dc-names">${wait.map((p) => `<span>${avHtml(p.av)} ${esc(p.name)}</span>`).join("")}</div>
-          <p>Timer & lanjut otomatis dijeda <b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</b>. Minta mereka membuka link/PIN yang sama lagi.</p>
+          <div class="dc-pin">PIN ROOM <b>${esc(String(this.pin || "").replace(/(\d{3})(?=\d)/, "$1 "))}</b><small>${esc(location.host)}</small></div>
+          <p>Timer & lanjut otomatis dijeda <b>${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}</b>. Minta mereka membuka link lalu masuk lagi dengan PIN & nama yang sama.</p>
           <button class="btn white" id="dcSkip">Lanjut tanpa mereka ▶</button></div>`;
         ov.querySelector("#dcSkip").onclick = () => { wait.forEach((p) => p.skipDc = true); this.dcUpdate(); };
       };
@@ -691,7 +706,7 @@
         try { this.peer.broadcast({ t: "mc", n: p.name, av: p.av, x }); } catch {}
         return;
       }
-      if (msg.t === "walk" || msg.t === "emote" || msg.t === "poke" || msg.t === "chat") { this.roomMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
+      if (msg.t === "walk" || msg.t === "emote" || msg.t === "poke" || msg.t === "chat" || msg.t === "dance") { this.roomMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "skill") {
         const p = [...this.players.values()].find((x) => x.conn === conn);
         if (p && (RULES.hooks || {}).skill) (RULES.hooks || {}).skill(this, p, msg);
@@ -821,14 +836,17 @@
         const e = +msg.e; if (!(e >= 0 && e < EMOTES.length) || now - (p._reT || 0) < 900) return; p._reT = now;
         Room.say(p.key, EMOTES[e]);
         this.peer.broadcast({ t: "re", k: p.key, e });
+      } else if (msg.t === "dance") {
+        const d = String(msg.d || ""); if (!DANCES.some((v) => v[0] === d) || now - (p._rdT || 0) < 1500) return; p._rdT = now;
+        Room.dance(p.key, d); this.peer.broadcast({ t: "rd", k: p.key, d });
       } else if (msg.t === "poke") {
         const to = this.players.get(String(msg.to || "")); if (!to || !to.online || to === p || now - (p._rpT || 0) < 900) return; p._rpT = now;
         const a = ROOM_ACTS[msg.a] ? msg.a : "wave";
         Room.poke(p.key, to.key, a);
         this.peer.broadcast({ t: "rp", k: p.key, to: to.key, a });
-        if (a === "hit") { // terpental menjauh dari pemukul
+        if (a === "hit" || a === "kick") { // terpental menjauh dari pemukul (tendangan lebih jauh)
           const dir = (to.rx ?? 50) >= (p.rx ?? 50) ? 1 : -1;
-          to.rx = Room.clampX((to.rx ?? 50) + dir * 9);
+          to.rx = Room.clampX((to.rx ?? 50) + dir * (a === "kick" ? 22 : 13));
           setTimeout(() => { Room.walk(to.key, to.rx, to.ry ?? 60); try { this.peer.broadcast({ t: "rw", k: to.key, x: Math.round(to.rx), y: Math.round(to.ry ?? 60) }); } catch {} }, 250);
         }
       } else if (msg.t === "chat") {
@@ -1481,6 +1499,7 @@
           <div class="room-title"><b>${title}</b><small>${sub}</small></div>
           ${Room.html("phone")}
           <div class="emotes">${EMOTES.map((e, i) => `<button class="emo" data-e="${i}">${e}</button>`).join("")}</div>
+          <div class="emotes dances"><b>Tarian:</b>${DANCES.map(([k, t]) => `<button class="emo dnc" data-d="${k}">${t}</button>`).join("")}</div>
           <form class="rchat" id="rchat" autocomplete="off"><input id="rcIn" maxlength="60" placeholder="💬 Ketik pesan untuk semua…" enterkeyhint="send"><button class="btn green" type="submit">Kirim</button></form>
           <div class="rlog" id="rlog"></div>
           <button class="btn outline" id="editChar">✏️ Ubah karakter</button>
@@ -1506,6 +1525,10 @@
       document.querySelectorAll(".emo").forEach((b) => b.onclick = () => {
         const now = Date.now(); if (now - (this._eT || 0) < 1000) return; this._eT = now;
         Sfx.tick(); Room.say(me, EMOTES[+b.dataset.e]); send({ t: "emote", e: +b.dataset.e });
+      });
+      document.querySelectorAll(".dnc").forEach((b) => b.onclick = () => {
+        const now = Date.now(); if (now - (this._dT || 0) < 1500) return; this._dT = now;
+        Sfx.tick(); Room.dance(me, b.dataset.d); send({ t: "dance", d: b.dataset.d });
       });
     },
     // Menu saat mengetuk teman di ruang tunggu: sapa / pukul / tos
@@ -1542,6 +1565,7 @@
         if (this.roomOn && !document.getElementById("room") && document.getElementById("pWait") == null && this._wait && this._wait[3] && document.querySelector(".big-emoji")) this.backToWaiting();
       } else if (msg.t === "rw") { if (msg.k !== me) Room.walk(msg.k, msg.x, msg.y); }
       else if (msg.t === "re") { if (msg.k !== me && EMOTES[msg.e]) Room.say(msg.k, EMOTES[msg.e]); }
+      else if (msg.t === "rd") { if (msg.k !== me) Room.dance(msg.k, msg.d); }
       else if (msg.t === "rc") { if (msg.k !== me) Room.chat(msg.k, cleanChat(msg.x)); }
       else if (msg.t === "rp") {
         if (msg.k === me) return;
@@ -1549,7 +1573,7 @@
         Room.poke(msg.k, msg.to, a);
         if (msg.to === me) {
           const n = (Room.state.get(msg.k) || {}).n || "Teman";
-          if (a === "hit") { Sfx.wrong(); try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch {} toast(`👊 ${n} memukulmu! Balas?`); }
+          if (a === "hit" || a === "kick") { Sfx.wrong(); try { navigator.vibrate && navigator.vibrate(a === "kick" ? [200, 60, 200] : [120, 60, 120]); } catch {} toast(a === "kick" ? `🦵 ${n} menendangmu sampai terpental! Balas?` : `👊 ${n} memukulmu sampai terpental! Balas?`); }
           else { Sfx.join(); toast(a === "five" ? `🙌 ${n} mengajakmu tos!` : `👋 ${n} menyapamu!`); }
         }
       }
@@ -1564,7 +1588,7 @@
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "mc") { this.mcRecv(msg); return; }
       if (msg.t === "gpause") { this.gPause(msg); return; }
-      if (/^r(roster|w|e|p|c)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
+      if (/^r(roster|w|e|p|c|d)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
       if (msg.t === "sqteams") { if (this.sqTeamsMsg) this.sqTeamsMsg(msg); return; }
       if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }
@@ -1631,7 +1655,7 @@
       let ov = document.getElementById("dcWait");
       if (!m.on) { if (ov) ov.remove(); toast("▶ Permainan dilanjutkan"); return; }
       if (!ov) { ov = document.createElement("div"); ov.id = "dcWait"; ov.className = "dc-wait"; document.body.appendChild(ov); }
-      ov.innerHTML = `<div class="dc-card"><div class="dc-ico">📶</div><h2>Permainan dijeda</h2><p>Menunggu <b>${(m.names || []).map(esc).join(", ")}</b> tersambung kembali… Timer ikut berhenti, tenang saja.</p></div>`;
+      ov.innerHTML = `<div class="dc-card"><div class="dc-ico">📶</div><h2>Permainan dijeda</h2>${this.pin ? `<div class="dc-pin">PIN ROOM <b>${esc(String(this.pin).replace(/(\d{3})(?=\d)/, "$1 "))}</b></div>` : ""}<p>Menunggu <b>${(m.names || []).map(esc).join(", ")}</b> tersambung kembali… Timer ikut berhenti, tenang saja.</p></div>`;
     },
     mcRecv(m) {
       const x = cleanChat(m.x); if (!x) return;

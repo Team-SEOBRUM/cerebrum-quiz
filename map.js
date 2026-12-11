@@ -450,6 +450,8 @@
                 <span class="mst">${r.sh ? "🛡️" : ""}${r.rf ? "👒" : ""}${r.nda ? "📜" : ""}${r.bug ? "🐞" : ""}${r.mud ? "🌧️" : ""}${r.fz ? "❄️" : ""}${(r.inv || []).length ? `<small>${r.inv.map((k) => (SKILLS[k] || {}).icon || "").join("")}</small>` : ""}</span><b>${r.pos}</b></div>`).join("")}
               ${rows.length > 10 ? `<div class="muted" style="text-align:center">+${rows.length - 10} pemain lain</div>` : ""}
             </div>
+            <h3>Skill peta ini</h3>
+            <div class="mskl">${allowedOf(this.mTheme).map((k) => SKILLS[k]).filter(Boolean).map((s) => `<div class="msk"><span>${s.icon}</span><div><b>${esc(s.name)}</b><small>${esc(s.desc)}</small></div></div>`).join("") || `<div class="muted">Skill dimatikan host</div>`}</div>
             <h3>Kejadian</h3>
             <div class="feed" id="feed">${this.mFeedHtml()}</div>
           </aside>

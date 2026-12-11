@@ -210,7 +210,7 @@
     return {
       t: "question", sq: true, qi: this.qi, total: this.deck.length, q: q.q, a: q.a, time: this.time,
       left: Math.max(1, Math.round(this.time - Math.max(0, (Date.now() - this.qStart) / 1000))), read: 0,
-      team: p.team, pos: this.sqPos, sudden: this.sqSudden > 0,
+      team: p.team, pos: this.sqPos, sudden: this.sqSudden > 0, teams: this.sqTeams(),
     };
   };
 
@@ -422,6 +422,7 @@
   Player.sqQuestion = function (m) {
     this.stopTimer && this.stopTimer();
     render(`${this.sqTop(`<span id="pt">⏱ ${m.left}</span>`)}
+      ${m.teams ? `<div class="sq-pq">${arenaHtml(m.teams, m.pos, { phone: true, me: this.name })}</div>` : ""}
       ${ropeBar(m.pos, m.team)}
       <div class="p-q">${m.sudden ? `<span class="hots-tag">🔥 SUDDEN DEATH</span><br>` : ""}${esc(m.q)}</div>
       ${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers" })}
@@ -451,6 +452,7 @@
         ${m.fastest ? `<div class="points-pill">⚡ Tarikan Kilat! +1 langkah untuk timmu</div>` : ok ? `<div class="points-pill">🪢 +1 tarikan</div>` : ""}
         <div class="sq-headline">${esc(m.head)}${m.shift ? mineUp ? " 🎉" : " 😱" : ""}</div>
       </div>
+      ${m.teams ? `<div class="sq-pq" id="sqPA">${arenaHtml(m.teams, m.before, { phone: true, me: this.name })}</div>` : ""}
       ${ropeBar(m.pos, m.team)}
       <div class="sq-stats phone">${st}</div>
       ${m.win != null ? `<div class="earned">${m.win === m.team ? "🏆 Timmu menarik lawan sampai jatuh!" : "😵 Timmu terseret jatuh…"}</div>` : ""}
@@ -458,6 +460,8 @@
       ${C.whoHtml ? C.whoHtml(m.who, this.name, "phone").replace("Jawaban semua pemain", `Jawaban ${TEAMS[m.team].name}`) : ""}
       <div class="p-bottom"><span>${avHtml(this.av)} ${esc(this.name)}</span><span class="score-tag">🪢 ${m.pulls}</span></div>`);
     ok ? Sfx.correct() : Sfx.wrong();
+    // animasi tali bergeser di HP, sama seperti layar host
+    if (m.teams) setTimeout(() => { const el = document.getElementById("sqPA"); if (el) el.innerHTML = arenaHtml(m.teams, m.pos, { phone: true, me: this.name, fall: m.win != null ? 1 - m.win : null }); }, 900);
     if (m.shift) setTimeout(() => fx && fx({ icon: "🪢", title: mineUp ? "Tarik terus!" : "Tahan, tarik balik!", sub: esc(m.head), kind: mineUp ? "buff" : "bomb", ms: 1500 }), 300);
   };
 
