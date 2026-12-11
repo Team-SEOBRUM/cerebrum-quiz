@@ -82,7 +82,7 @@
     clampX: (x) => Math.max(5, Math.min(95, +x || 50)),
     clampY: (y) => Math.max(18, Math.min(94, +y || 60)),
     html(cls = "") {
-      return `<div class="room ${cls}" id="room"><div class="room-deco"><span style="left:4%;top:8%">🪴</span><span style="right:5%;top:7%">🪴</span><span style="left:42%;top:4%">🖼️</span><span style="left:20%;top:6%">🛋️</span><span style="right:24%;top:5%">📚</span><span style="left:50%;top:52%" class="rug"></span></div><div class="room-hint">${cls.includes("host") ? "Ruang tunggu — pemain bisa jalan-jalan dari HP-nya 👣" : "Tap lantai untuk jalan · tap teman: sapa · pukul · tos 👋👊🙌"}</div></div>`;
+      return `<div class="room ${cls}" id="room"><div class="room-deco"><span style="left:4%;top:8%">🪴</span><span style="right:5%;top:7%">🪴</span><span style="left:42%;top:4%">🖼️</span><span style="left:20%;top:6%">🛋️</span><span style="right:24%;top:5%">📚</span><span style="left:50%;top:52%" class="rug"></span></div><div class="room-hint">${cls.includes("host") ? "Ruang tunggu — pemain bisa jalan-jalan dari HP-nya 👣" : "Tap lantai untuk jalan · 👊🦵 tombol Pukul/Tendang kena semua yang di dekatmu · tap teman: sapa/tos"}</div></div>`;
     },
     mount(box, me, { onTap, onPoke } = {}) {
       this.box = box; this.me = me;
@@ -149,6 +149,23 @@
         log.scrollTop = log.scrollHeight;
       }
     },
+    // Gerakan memukul / menendang (tanpa perlu target)
+    swing(k, act, tn = "") {
+      const e1 = this.el(k), kick = act === "kick", cls = kick ? "kickp" : "punch";
+      this.say(k, kick ? `🦵 Hiyaa${tn ? ", " + tn : ""}!` : `👊 Rasakan${tn ? ", " + tn : ""}!`, 1600);
+      if (e1) { e1.classList.remove(cls); void e1.offsetWidth; e1.classList.add(cls); setTimeout(() => e1.classList.remove(cls), 600); }
+    },
+    // Pemain "to" terkena pukulan/tendangan "k" → terpental
+    hitBy(k, to, act) {
+      const e1 = this.el(k), e2 = this.el(to), kick = act === "kick", fly = kick ? "flyb" : "fly"; if (!e2) return;
+      setTimeout(() => {
+        this.say(to, pick(kick ? ["Terbaaang! 😵‍💫", "Waaa! 🚀", "Pental! 💫"] : ["Aduh! 😵", "Auw! 🤕", "Eh?! 😤", "Sakit tau! 😣"]), 1800);
+        const left = (parseFloat(e2.style.left) || 50) < (parseFloat((e1 || e2).style.left) || 50);
+        e2.style.setProperty("--fd", left ? "-1" : "1");
+        e2.classList.remove("fly", "flyb"); void e2.offsetWidth; e2.classList.add(fly); setTimeout(() => e2.classList.remove(fly), 900);
+        const b = document.createElement("div"); b.className = "rp-boom"; b.textContent = kick ? "💥" : "💢"; e2.appendChild(b); setTimeout(() => b.remove(), 700);
+      }, 220);
+    },
     dance(k, d) {
       const e = this.el(k), x = DANCES.find((v) => v[0] === d); if (!e || !x) return;
       this.say(k, x[1], 2600);
@@ -158,16 +175,8 @@
     poke(k, to, act = "wave") {
       const a = this.state.get(k), e1 = this.el(k), e2 = this.el(to), tn = (this.state.get(to) || {}).n || ""; if (!a) return;
       if (act === "hit" || act === "kick") {
-        const kick = act === "kick", cls = kick ? "kickp" : "punch", fly = kick ? "flyb" : "fly";
-        this.say(k, kick ? `🦵 Hiyaa, ${tn}!` : `👊 Rasakan, ${tn}!`, 1800);
-        if (e1) { e1.classList.remove(cls); void e1.offsetWidth; e1.classList.add(cls); setTimeout(() => e1.classList.remove(cls), 600); }
-        if (e2) setTimeout(() => {
-          this.say(to, pick(kick ? ["Terbaaang! 😵‍💫", "Waaa! 🚀", "Pental! 💫"] : ["Aduh! 😵", "Auw! 🤕", "Eh?! 😤", "Sakit tau! 😣"]), 1800);
-          const left = (parseFloat(e2.style.left) || 50) < (parseFloat((e1 || e2).style.left) || 50);
-          e2.style.setProperty("--fd", left ? "-1" : "1");
-          e2.classList.remove("fly", "flyb"); void e2.offsetWidth; e2.classList.add(fly); setTimeout(() => e2.classList.remove(fly), 900);
-          const b = document.createElement("div"); b.className = "rp-boom"; b.textContent = kick ? "💥" : "💢"; e2.appendChild(b); setTimeout(() => b.remove(), 700);
-        }, 220);
+        this.swing(k, act, tn);
+        if (e2) this.hitBy(k, to, act);
       } else if (act === "five") {
         this.say(k, `🙌 Tos, ${tn}!`, 1800); if (e2) setTimeout(() => this.say(to, "🙌 Tos!", 1800), 250);
       } else {
@@ -706,7 +715,7 @@
         try { this.peer.broadcast({ t: "mc", n: p.name, av: p.av, x }); } catch {}
         return;
       }
-      if (msg.t === "walk" || msg.t === "emote" || msg.t === "poke" || msg.t === "chat" || msg.t === "dance") { this.roomMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
+      if (msg.t === "walk" || msg.t === "emote" || msg.t === "poke" || msg.t === "chat" || msg.t === "dance" || msg.t === "aoe") { this.roomMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "skill") {
         const p = [...this.players.values()].find((x) => x.conn === conn);
         if (p && (RULES.hooks || {}).skill) (RULES.hooks || {}).skill(this, p, msg);
@@ -839,6 +848,19 @@
       } else if (msg.t === "dance") {
         const d = String(msg.d || ""); if (!DANCES.some((v) => v[0] === d) || now - (p._rdT || 0) < 1500) return; p._rdT = now;
         Room.dance(p.key, d); this.peer.broadcast({ t: "rd", k: p.key, d });
+      } else if (msg.t === "aoe") { // pukul/tendang semua yang ada di sekitar, cukup 1 klik
+        const a = msg.a === "kick" ? "kick" : "hit"; if (now - (p._raT || 0) < 1100) return; p._raT = now;
+        const pos = (x) => { const s = Room.state.get(x.key) || {}; x.rx = x.rx ?? s.x ?? 50; x.ry = x.ry ?? s.y ?? 60; return x; };
+        pos(p); this.onlinePlayers().forEach(pos);
+        const px = p.rx, py = p.ry, R = a === "kick" ? 26 : 20;
+        const hit = this.onlinePlayers().filter((x) => x !== p && Math.hypot((x.rx ?? 50) - px, ((x.ry ?? 60) - py) * .8) <= R);
+        Room.swing(p.key, a); hit.forEach((x) => Room.hitBy(p.key, x.key, a));
+        this.peer.broadcast({ t: "rs", k: p.key, a, to: hit.map((x) => x.key) });
+        hit.forEach((x) => {
+          const dx = (x.rx ?? 50) - px, dy = (x.ry ?? 60) - py, d = Math.hypot(dx, dy) || 1, f = a === "kick" ? 22 : 13;
+          x.rx = Room.clampX((x.rx ?? 50) + (Math.abs(dx) < .5 ? (Math.random() < .5 ? -1 : 1) * f : dx / d * f)); x.ry = Room.clampY((x.ry ?? 60) + dy / d * f * .6);
+          setTimeout(() => { Room.walk(x.key, x.rx, x.ry); try { this.peer.broadcast({ t: "rw", k: x.key, x: Math.round(x.rx), y: Math.round(x.ry) }); } catch {} }, 250);
+        });
       } else if (msg.t === "poke") {
         const to = this.players.get(String(msg.to || "")); if (!to || !to.online || to === p || now - (p._rpT || 0) < 900) return; p._rpT = now;
         const a = ROOM_ACTS[msg.a] ? msg.a : "wave";
@@ -1499,6 +1521,7 @@
           <div class="room-title"><b>${title}</b><small>${sub}</small></div>
           ${Room.html("phone")}
           <div class="emotes">${EMOTES.map((e, i) => `<button class="emo" data-e="${i}">${e}</button>`).join("")}</div>
+          <div class="ratk"><button class="btn ratk-b hit" data-a="hit">👊 Pukul sekitar</button><button class="btn ratk-b kick" data-a="kick">🦵 Tendang sekitar</button></div>
           <div class="emotes dances"><b>Tarian:</b>${DANCES.map(([k, t]) => `<button class="emo dnc" data-d="${k}">${t}</button>`).join("")}</div>
           <form class="rchat" id="rchat" autocomplete="off"><input id="rcIn" maxlength="60" placeholder="💬 Ketik pesan untuk semua…" enterkeyhint="send"><button class="btn green" type="submit">Kirim</button></form>
           <div class="rlog" id="rlog"></div>
@@ -1525,6 +1548,11 @@
       document.querySelectorAll(".emo").forEach((b) => b.onclick = () => {
         const now = Date.now(); if (now - (this._eT || 0) < 1000) return; this._eT = now;
         Sfx.tick(); Room.say(me, EMOTES[+b.dataset.e]); send({ t: "emote", e: +b.dataset.e });
+      });
+      document.querySelectorAll(".ratk-b").forEach((b) => b.onclick = () => {
+        const now = Date.now(); if (now - (this._aT || 0) < 1100) return; this._aT = now;
+        Sfx.tick(); Room.swing(me, b.dataset.a); send({ t: "aoe", a: b.dataset.a });
+        b.classList.add("cd"); setTimeout(() => b.classList.remove("cd"), 1100);
       });
       document.querySelectorAll(".dnc").forEach((b) => b.onclick = () => {
         const now = Date.now(); if (now - (this._dT || 0) < 1500) return; this._dT = now;
@@ -1565,6 +1593,17 @@
         if (this.roomOn && !document.getElementById("room") && document.getElementById("pWait") == null && this._wait && this._wait[3] && document.querySelector(".big-emoji")) this.backToWaiting();
       } else if (msg.t === "rw") { if (msg.k !== me) Room.walk(msg.k, msg.x, msg.y); }
       else if (msg.t === "re") { if (msg.k !== me && EMOTES[msg.e]) Room.say(msg.k, EMOTES[msg.e]); }
+      else if (msg.t === "rs") {
+        const to = Array.isArray(msg.to) ? msg.to : [], kick = msg.a === "kick";
+        if (msg.k !== me) Room.swing(msg.k, msg.a);
+        to.forEach((t) => Room.hitBy(msg.k, t, msg.a));
+        if (msg.k === me) toast(to.length ? `${kick ? "🦵" : "👊"} Kena ${to.length} orang! 💥` : "💨 Meleset! Tidak ada yang di dekatmu — dekati teman dulu.");
+        else if (to.includes(me)) {
+          const n = (Room.state.get(msg.k) || {}).n || "Teman";
+          Sfx.wrong(); try { navigator.vibrate && navigator.vibrate(kick ? [200, 60, 200] : [120, 60, 120]); } catch {}
+          toast(kick ? `🦵 ${n} menendangmu sampai terpental! Balas?` : `👊 ${n} memukulmu sampai terpental! Balas?`);
+        }
+      }
       else if (msg.t === "rd") { if (msg.k !== me) Room.dance(msg.k, msg.d); }
       else if (msg.t === "rc") { if (msg.k !== me) Room.chat(msg.k, cleanChat(msg.x)); }
       else if (msg.t === "rp") {
@@ -1588,7 +1627,7 @@
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "mc") { this.mcRecv(msg); return; }
       if (msg.t === "gpause") { this.gPause(msg); return; }
-      if (/^r(roster|w|e|p|c|d)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
+      if (/^r(roster|w|e|p|c|d|s)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
       if (msg.t === "sqteams") { if (this.sqTeamsMsg) this.sqTeamsMsg(msg); return; }
       if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }

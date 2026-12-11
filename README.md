@@ -84,7 +84,7 @@ bukan latihan soal ujian: tujuannya melatih pemahaman tim tentang tiap aplikasi 
   game tidak dimulai dan host diminta memilih sumber lain. Tim Squad tidak bisa dimulai dengan kurang dari 2 pemain.
 
 ## Fitur di semua mode
-- Ruang tunggu: ketuk teman → 👋 Sapa / 👊 Pukul / 🦵 Tendang / 🙌 Tos. Pukulan & tendangan membuat teman **terpental** (tendangan lebih jauh). Tombol **tarian**: 💃 Goyang, 🕺 Disko, 🤖 Robot, 🌀 Putar, 🦘 Lompat, 🌊 Ombak.
+- Ruang tunggu: tombol **👊 Pukul sekitar** / **🦵 Tendang sekitar** — sekali klik, semua pemain di dekatmu kena & **terpental** menjauh (tendangan jangkauannya lebih luas & lebih jauh). Ketuk teman → 👋 Sapa / 👊 Pukul / 🦵 Tendang / 🙌 Tos untuk satu orang. Tombol **tarian**: 💃 Goyang, 🕺 Disko, 🤖 Robot, 🌀 Putar, 🦘 Lompat, 🌊 Ombak.
 - Pop-up "menunggu pemain tersambung kembali" menampilkan **PIN room** agar pemain mudah masuk lagi.
 - Balapan Peta: sidebar host menampilkan **daftar skill peta & keterangannya**.
 - 🛋️ **Ruang tunggu interaktif**: setelah peserta klik "Oke, gas! 🚀", mereka masuk ruang tunggu bersama. Tap/klik lantai untuk
