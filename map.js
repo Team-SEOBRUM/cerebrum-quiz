@@ -197,7 +197,9 @@
     const theme = this.mTheme || "space", th = themeOf(theme);
     spaceOn(true, theme);
     Music.start("quiz");
-    this.deck = buildMapDeck(this.src); this.nQ = this.deck.length; this.qi = -1; this.feed = []; this.winner = null;
+    this.deck = C.safeDeck(buildMapDeck(this.src), "peta");
+    if (!this.deck.length) { toast("⚠️ Tidak ada soal valid untuk sumber ini. Pilih sumber soal lain."); return this.lobby(); }
+    this.nQ = this.deck.length; this.qi = -1; this.feed = []; this.winner = null;
     for (const p of this.players.values()) { p.pos = null; p.score = 0; ensure(p); }
     this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", mode: "map", total: this.deck.length, goal: GOAL, theme, skills: allowedOf(theme) }));
     this.phase = "intro";

@@ -16,6 +16,14 @@ Ada juga **🎯 Main Solo** untuk latihan sendiri tanpa PIN.
 Saat klik **Jadi Host**, pilih salah satu:
 - **🏆 Quiz Interaktif** — 4 sesi bertopik × 15 soal (bisa 5/10/15), tiap sesi soal baru & juara 1-2-3 sendiri, lalu juara umum:
   1. 🧠 Product Knowledge · 2. 🎓 UTBK · 3. 🏛️ CPNS · 4. 🔎 SEO. Soal diatur lewat field `cat` di `questions.js` (pk/utbk/cpns/seo).
+- **🪢 Tim Squad: Tarik Tambang** — 2 tim (🔴 Merah vs 🔵 Biru) saling tarik tali di atas dua panggung. Pembagian tim:
+  **🎲 Tag Time** (diacak & diseimbangkan sistem saat Mulai) atau **🙋 Choose by Own** (peserta memilih tim sendiri di ruang tunggu;
+  yang belum memilih masuk tim yang lebih sedikit). Aturan:
+  - Tali mulai di tengah; tarik **8 langkah** ke sisimu → tim lawan jatuh = menang.
+  - Tenaga tim = **% anggota yang menjawab benar** (adil walau jumlah anggota beda). Tiap selisih **25%** = 1 langkah.
+  - **⚡ Tarikan Kilat** +1 untuk tim penjawab benar tercepat; **🤝 Tarikan Serempak** +1 bila semua anggota tim benar.
+  - Maksimal 3 langkah per soal. Soal habis → tim yang talinya di sisinya menang; tepat di tengah → **🔥 Sudden Death** (maks 5 soal tambahan).
+  - **🏅 MVP** tiap tim = tarikan terbanyak. Pemain yang keluar-masuk tetap di timnya; pemain telat masuk tim yang lebih sedikit.
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish
   masih bisa diserang & dimundurkan selama waktu pakai skill; pemenang dikunci saat waktu skill habis (yang paling awal sampai & masih bertahan).
   Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,
@@ -60,8 +68,19 @@ masing-masing 4 level (Easy, Normal, Hard, Master). Cara pilih topik & level sam
 Setelah memilih **Quiz Interaktif** atau **Balapan Peta**, host memilih sumber soal: **soal bawaan** atau salah satu aplikasi
 (Cerebrum, JadiASN, JadiPPPK, JadiBUMN, JadiSekdin, JadiOJK, JadiPCPM, JadiPrajurit, JagoTPA, TOEFL Academy, JagoUKP, JadiPPG, Psikotes Kerja),
 lalu jenis soalnya (mis. UTBK-SNBT, TKA, SKD, 📦 Product Knowledge). Di Quiz Interaktif, tiap jenis soal menjadi 1 sesi.
-Bank soal `questions-apps.js` (+ logo `assets/apps/`) dibangun otomatis dari ekspor Product Knowledge: soal pilihan ganda tanpa gambar
-diambil dari bank soal tiap aplikasi, dan soal 📦 Product Knowledge dibuat dari data produk (penyelenggara, tahapan, jumlah soal, waktu).
+Bank soal `questions-apps.js` (+ logo `assets/apps/`) dibangun otomatis dari ekspor Product Knowledge. Isinya **pengetahuan seleksi**,
+bukan latihan soal ujian: tujuannya melatih pemahaman tim tentang tiap aplikasi dan tiap jenis seleksi.
+- **Model seleksi**: jumlah tahap, urutan tahap (tahap ke-N, tahap setelah X), tahap online/offline, tahap yang BUKAN bagian seleksi.
+- **Subtes yang diujikan**: subtes tiap tahap, subtes yang BUKAN bagian tahap itu, jumlah soal & waktu tiap subtes.
+- **Syarat administrasi**: butir persyaratan/dokumen, batas usia, IPK minimal.
+- **📦 Product Knowledge**: aplikasi untuk seleksi apa, penyelenggara, kategori seleksi.
+
+### Pengaman soal (poka-yoke)
+- Saat bank dibangun: tiap soal wajib 4 opsi unik, opsi ≤140 karakter, kunci jawaban ada di opsi, tanpa duplikat. Pengecoh syarat
+  hanya diambil dari seleksi lain **berbeda kategori**, dan syarat umum (WNI, sehat, usia, ijazah, dll.) tidak pernah jadi pengecoh
+  agar tidak ada soal dengan dua jawaban benar.
+- Saat game dimulai: semua deck (Quiz, Peta, Tim Squad) dicek `safeDeck()` → soal rusak/duplikat dibuang; kalau tidak ada soal valid,
+  game tidak dimulai dan host diminta memilih sumber lain. Tim Squad tidak bisa dimulai dengan kurang dari 2 pemain.
 
 ## Fitur di semua mode
 - 🛋️ **Ruang tunggu interaktif**: setelah peserta klik "Oke, gas! 🚀", mereka masuk ruang tunggu bersama. Tap/klik lantai untuk

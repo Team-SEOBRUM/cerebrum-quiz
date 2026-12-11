@@ -427,6 +427,19 @@
     else { const img = document.querySelector(".q-mid .q-img"); if (img && !document.querySelector(".q-mid .meme")) img.insertAdjacentHTML("afterend", memeHtml(text, "sm")); }
   }
 
+  // POKA-YOKE: soal rusak (teks kosong, opsi dobel/kosong, kunci di luar opsi) tidak boleh masuk game
+  function validQ(q) {
+    if (!q || typeof q.q !== "string" || !q.q.trim() || !Array.isArray(q.a) || q.a.length < 2 || q.a.length > 4) return false;
+    if (q.a.some((x) => typeof x !== "string" || !x.trim())) return false;
+    if (new Set(q.a.map((x) => x.trim().toLowerCase())).size !== q.a.length) return false;
+    return Number.isInteger(q.c) && q.c >= 0 && q.c < q.a.length;
+  }
+  function safeDeck(deck, label = "") {
+    const seen = new Set(), out = (deck || []).filter((q) => { const k = validQ(q) && q.q.trim().toLowerCase(); if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    const bad = (deck || []).length - out.length;
+    if (bad) { console.warn(`[poka-yoke] ${bad} soal ${label} dibuang (rusak/duplikat)`); }
+    return out;
+  }
   function answerButtons(q, { clickable = false, cls = "answers" } = {}) {
     return `<div class="${cls}${q.a.length === 2 ? " two" : ""}">${q.a.map((opt, i) =>
       `<${clickable ? "button" : "div"} class="ans c${i}" data-i="${i}">
@@ -659,7 +672,7 @@
         if (rejoin) { toast(`🔄 ${p.name} kembali bergabung`); this.dcUpdate(); if (PAUSE.on) conn.send({ t: "gpause", on: true, names: [...this.players.values()].filter((x) => !x.online && !x.skipDc).map((x) => x.name) }); }
         if (rejoin && (this.skHist || []).length) conn.send({ t: "skhist", h: this.skHist });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
-        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
+        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.mode === "squad" ? this.sqQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         return;
       }
       if (msg.t === "avatar") {
@@ -669,6 +682,7 @@
         if (this.phase === "lobby") this.drawPlayers(); else this.drawAnswered();
         return;
       }
+      if (msg.t === "sqteam") { if (this.sqTeamMsg) this.sqTeamMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "mchat") {
         const p = [...this.players.values()].find((x) => x.conn === conn), now = Date.now();
         if (!p || this.phase === "lobby" || now - (p._mcT || 0) < 1200) return; p._mcT = now;
@@ -720,7 +734,7 @@
         ${Room.html("host")}
         <div class="rlog host" id="rlog"></div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       if (this._auto) { clearInterval(this._auto.id); this._auto = null; }
@@ -827,8 +841,11 @@
     // ---- Game ----
     start() {
       if (this.mode === "map") return this.mStart();
+      if (this.mode === "squad" && this.sqStart) return this.sqStart();
       Music.stop();
-      this.deck = buildSessionDeck(this.perSess); this.nQ = this.deck.length; this.qi = -1; this.lastPrev = null; this.sessWinners = [];
+      this.deck = safeDeck(buildSessionDeck(this.perSess), "kuis");
+      if (!this.deck.length) { toast("⚠️ Tidak ada soal valid untuk sumber ini. Pilih sumber soal lain."); return this.lobby(); }
+      this.nQ = this.deck.length; this.qi = -1; this.lastPrev = null; this.sessWinners = [];
       for (const p of this.players.values()) { p.score = 0; p.streak = 0; p.sess = SESS.map(() => 0); p.move = 0; }
       (RULES.hooks || {}).start && (RULES.hooks || {}).start(this);
       this.onlinePlayers().forEach((p) => this.send(p, { t: "getready", total: this.deck.length, sessions: SESS.length, per: this.perSess, list: SESS.map((x) => ({ name: x.name, emoji: x.emoji })) }));
@@ -967,7 +984,7 @@
       if (this.phase !== "question") return;
       const online = this.onlinePlayers().filter((p) => !p.frozen && !this.isPrevWinner(p));
       if (PAUSE.on) return;
-      if (online.length && online.every((p) => this.answers.has(p.key))) setTimeout(() => (this.mode === "map" ? this.mReveal() : this.reveal()), 400);
+      if (online.length && online.every((p) => this.answers.has(p.key))) setTimeout(() => (this.mode === "map" ? this.mReveal() : this.mode === "squad" ? this.sqReveal() : this.reveal()), 400);
     },
     rankOf() {
       const sorted = [...this.players.values()].filter((p) => !this.isPrevWinner(p)).sort((a, b) => b.score - a.score);
@@ -1549,6 +1566,7 @@
       if (msg.t === "gpause") { this.gPause(msg); return; }
       if (/^r(roster|w|e|p|c)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
+      if (msg.t === "sqteams") { if (this.sqTeamsMsg) this.sqTeamsMsg(msg); return; }
       if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }
       if (msg.t === "getready" || msg.t === "lobby") this.skHistUpd([]);
       if (msg.t === "getready") this.gameMode = msg.mode || "";
@@ -1943,7 +1961,7 @@
   };
 
   // Dipakai mode Balapan Peta (map.js)
-  window.CQ = { Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
+  window.CQ = { validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

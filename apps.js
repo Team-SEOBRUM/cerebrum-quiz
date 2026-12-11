@@ -10,7 +10,7 @@
 
   let loading = null;
   const loadBank = () => window.APP_BANK ? Promise.resolve(window.APP_BANK) : (loading = loading || new Promise((res, rej) => {
-    const s = document.createElement("script"); s.src = "questions-apps.js?v=1"; s.onload = () => res(window.APP_BANK); s.onerror = () => { loading = null; rej(new Error("gagal memuat")); };
+    const s = document.createElement("script"); s.src = "questions-apps.js?v=2"; s.onload = () => res(window.APP_BANK); s.onerror = () => { loading = null; rej(new Error("gagal memuat")); };
     document.head.appendChild(s);
   }));
 
