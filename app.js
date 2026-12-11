@@ -696,7 +696,7 @@
         if (rejoin) { toast(`🔄 ${p.name} kembali bergabung`); this.dcUpdate(); if (PAUSE.on) conn.send({ t: "gpause", on: true, names: [...this.players.values()].filter((x) => !x.online && !x.skipDc).map((x) => x.name) }); }
         if (rejoin && (this.skHist || []).length) conn.send({ t: "skhist", h: this.skHist });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
-        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.mode === "squad" ? this.sqQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
+        else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.mode === "squad" ? this.sqQuestionMsg(p) : this.mode === "dalgona" ? this.dgQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         return;
       }
       if (msg.t === "avatar") {
@@ -758,7 +758,7 @@
         ${Room.html("host")}
         <div class="rlog host" id="rlog"></div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       if (this._auto) { clearInterval(this._auto.id); this._auto = null; }
@@ -882,6 +882,7 @@
     start() {
       if (this.mode === "map") return this.mStart();
       if (this.mode === "squad" && this.sqStart) return this.sqStart();
+      if (this.mode === "dalgona" && this.dgStart) return this.dgStart();
       Music.stop();
       this.deck = safeDeck(buildSessionDeck(this.perSess), "kuis");
       if (!this.deck.length) { toast("⚠️ Tidak ada soal valid untuk sumber ini. Pilih sumber soal lain."); return this.lobby(); }
@@ -1024,7 +1025,7 @@
       if (this.phase !== "question") return;
       const online = this.onlinePlayers().filter((p) => !p.frozen && !this.isPrevWinner(p));
       if (PAUSE.on) return;
-      if (online.length && online.every((p) => this.answers.has(p.key))) setTimeout(() => (this.mode === "map" ? this.mReveal() : this.mode === "squad" ? this.sqReveal() : this.reveal()), 400);
+      if (online.length && online.every((p) => this.answers.has(p.key))) setTimeout(() => (this.mode === "map" ? this.mReveal() : this.mode === "squad" ? this.sqReveal() : this.mode === "dalgona" ? this.dgReveal() : this.reveal()), 400);
     },
     rankOf() {
       const sorted = [...this.players.values()].filter((p) => !this.isPrevWinner(p)).sort((a, b) => b.score - a.score);

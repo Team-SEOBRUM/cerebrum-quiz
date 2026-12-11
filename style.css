@@ -1192,3 +1192,44 @@ body.hosting .mcb { font-size: 17px; }
 .ratk-b { color: #fff; font-size: 15px; padding: 10px 6px; }
 .ratk-b.hit { background: #e0453a; } .ratk-b.kick { background: #8a3be0; }
 .ratk-b.cd { opacity: .5; transform: scale(.96); }
+
+/* ===== 🍯 Tantangan Dalgona ===== */
+.mode-card.dalgona { border-color: #e0a040; background: linear-gradient(135deg, #e0a04022, #7a451222); }
+.mode-card.dalgona .mode-tag { background: #e0a040; color: #000; }
+.dg-candy { width: 120px; aspect-ratio: 1; margin: 0 auto; filter: drop-shadow(0 6px 10px #0007); }
+.dg-candy.xs { width: 54px; } .dg-candy.sm { width: 96px; } .dg-candy.md { width: 130px; } .dg-candy.lg { width: min(220px, 60vw); }
+.dg-candy svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.dg-cut { transition: stroke-dasharray 1s ease; }
+.dg-crack { stroke-dasharray: 80; stroke-dashoffset: 0; }
+.dg-candy.shake .dg-crack:last-of-type { animation: dgCrackIn .6s ease-out; }
+@keyframes dgCrackIn { from { stroke-dashoffset: 80; } }
+.dg-candy.shake { animation: dgShake .45s ease 2; }
+@keyframes dgShake { 25% { transform: translateX(-5px) rotate(-3deg); } 75% { transform: translateX(5px) rotate(3deg); } }
+.dg-candy.carve .dg-cut { animation: dgCarve .9s ease; }
+@keyframes dgCarve { from { stroke-width: 7; stroke: #ffd84a; } }
+.dg-candy.broke .dg-disc, .dg-candy.shatter .dg-disc { animation: dgShatter 1.3s ease-in forwards; transform-origin: 50% 50%; }
+@keyframes dgShatter { 0% { transform: none; } 20% { transform: scale(1.05) rotate(4deg); filter: brightness(1.3); } 100% { transform: translateY(40px) rotate(-25deg) scale(.6); opacity: 0; } }
+.dg-candy.done .dg-disc { opacity: .35; }
+.dg-candy.lift .dg-pop, .dg-candy.done .dg-pop { animation: dgLift 1.2s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 50%; filter: drop-shadow(0 0 6px #ffd84a); }
+@keyframes dgLift { from { transform: scale(.6); opacity: 0; } 60% { transform: translateY(-10px) scale(1.15); } }
+.dg-candy.fresh { animation: dgFresh .6s ease-out; }
+@keyframes dgFresh { from { transform: scale(0) rotate(-90deg); } }
+.dg-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 6px 0 12px; }
+.dg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; width: 100%; max-width: 1150px; margin: 10px auto; }
+.dg-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 14px; background: #0003; border: 2px solid transparent; font-weight: 700; font-size: 14px; text-align: center; }
+.dg-cell > span { display: inline-flex; align-items: center; gap: 4px; } .dg-cell .avt { width: 22px; height: 22px; }
+.dg-cell.ok { border-color: #3bd46a88; } .dg-cell.bad { border-color: #ff3b5c88; }
+.dg-tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; } .dg-tag.ok { background: #3bd46a; color: #000; } .dg-tag.bad { background: #ff3b5c; color: #fff; } .dg-tag.warn { background: #ffb02e; color: #000; }
+.dg-mini { display: flex; gap: 8px; align-items: flex-end; } .dg-mini .dg-cell { padding: 4px; font-size: 11px; background: none; }
+.dg-ans { text-align: center; font-weight: 900; font-size: 22px; color: var(--accent); margin: 4px 0; }
+.dg-meter { display: flex; gap: 14px; justify-content: center; align-items: center; font-weight: 800; margin: 6px 0; }
+.dg-crk { display: inline-flex; gap: 4px; align-items: center; } .dg-crk::before { content: "Retak"; font-size: 12px; opacity: .8; margin-right: 2px; }
+.dg-crk i { width: 14px; height: 14px; border-radius: 50%; background: #fff2; border: 2px solid #fff5; } .dg-crk i.on { background: #ff3b5c; border-color: #ff3b5c; }
+.dg-phead { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 10px 0; }
+.dg-phead .dg-candy { width: 92px; margin: 0; } .dg-phead .dg-meter { flex-direction: column; gap: 4px; align-items: flex-start; }
+.dg-res .dg-sub { text-align: center; padding: 0 14px; opacity: .9; }
+.dg-podium { display: flex; gap: 14px; align-items: flex-end; justify-content: center; margin: 14px 0; }
+.dg-pod { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.dg-pod .dg-step { width: 150px; border-radius: 10px 10px 0 0; background: linear-gradient(#e0a040, #7a4512); }
+.dg-pod.p1 .dg-step { height: 90px; } .dg-pod.p2 .dg-step { height: 60px; } .dg-pod.p3 .dg-step { height: 40px; }
+.dg-pn { display: flex; align-items: center; gap: 4px; } .dg-pn .avt { width: 26px; height: 26px; }

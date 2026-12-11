@@ -25,6 +25,11 @@ Saat klik **Jadi Host**, pilih salah satu:
   - Maksimal 3 langkah per soal. Soal habis → tim yang talinya di sisinya menang; tepat di tengah → **🔥 Sudden Death** (maks 5 soal tambahan).
   - Arena tarik tambang tampil juga di HP peserta (saat soal & hasil, dengan animasi tali bergeser dan penanda KAMU).
   - **🏅 MVP** tiap tim = tarikan terbanyak. Pemain yang keluar-masuk tetap di timnya; pemain telat masuk tim yang lebih sedikit.
+- **🍯 Tantangan Dalgona** — tiap pemain dapat permen gula bercetak bentuk (⭐ ❤️ ⚪ 🔺 🌙 🍃) dan harus mengukirnya:
+  - ✅ Benar = garis terukir +1 bagian; ⚡ 3 penjawab benar tercepat +1 bagian lagi. 8 bagian = permen **utuh** 🍯 → dapat permen baru.
+  - ❌ Salah / tidak menjawab = permen **retak** 1. Retak ke-3 = **PECAH** 💥 (ukiran hilang, ganti permen baru).
+  - 🔥 Benar 3× beruntun = 1 retakan tertambal. Pemain yang terputus tidak dihukum.
+  - Peringkat: permen utuh terbanyak → ukiran sekarang → paling sedikit pecah. Host melihat semua permen; HP melihat permennya sendiri beranimasi (terukir/retak/pecah/lepas).
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish
   masih bisa diserang & dimundurkan selama waktu pakai skill; pemenang dikunci saat waktu skill habis (yang paling awal sampai & masih bertahan).
   Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,
