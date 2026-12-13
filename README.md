@@ -30,6 +30,11 @@ Saat klik **Jadi Host**, pilih salah satu:
   - ❌ Salah / tidak menjawab = permen **retak** 1. Retak ke-3 = **PECAH** 💥 (ukiran hilang, ganti permen baru).
   - 🔥 Benar 3× beruntun = 1 retakan tertambal. Pemain yang terputus tidak dihukum.
   - Peringkat: permen utuh terbanyak → ukiran sekarang → paling sedikit pecah. Host melihat semua permen; HP melihat permennya sendiri beranimasi (terukir/retak/pecah/lepas).
+- **🏃 Kejar-Kejaran** (real-time, `chase.js`) — peserta menggerakkan karakternya di lapangan pakai **joystick HP** (atau panah/WASD):
+  - 🎯 Pemburu (±1 tiap 4 pemain) mengejar 🏃 pelari. Tersentuh = **peran bertukar** (pemburu baru diam 2 detik, pemburu lama kebal 2,5 detik).
+  - 🧠 Soal muncul terus di HP sambil lari: benar = +1 ⚡ energi (maks 3) & +50, salah = 🐌 melambat 2,5 detik, benar 3× beruntun = 🛡️ perisai 3 detik.
+  - ⚡ Tombol LARI = ngebut 1,5 detik. Poin: pelari +10/detik, menangkap +150, ⭐ di lapangan +40. Durasi 60–180 detik, minimal 2 pemain.
+  - Host = wasit (posisi dihitung di host, dikirim 5×/detik); input HP hanya dikirim saat arah berubah. Pemain telat/kembali langsung masuk sebagai pelari.
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish
   masih bisa diserang & dimundurkan selama waktu pakai skill; pemenang dikunci saat waktu skill habis (yang paling awal sampai & masih bertahan).
   Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,

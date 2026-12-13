@@ -697,6 +697,7 @@
         if (rejoin && (this.skHist || []).length) conn.send({ t: "skhist", h: this.skHist });
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
         else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.mode === "squad" ? this.sqQuestionMsg(p) : this.mode === "dalgona" ? this.dgQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
+        else if (this.mode === "chase" && this.csRoster && this.csJoin && ["intro", "countdown", "chase"].includes(this.phase)) this.csJoin(p);
         return;
       }
       if (msg.t === "avatar") {
@@ -706,6 +707,7 @@
         if (this.phase === "lobby") this.drawPlayers(); else this.drawAnswered();
         return;
       }
+      if (msg.t === "cin" || msg.t === "cdash" || msg.t === "cans") { if (this.csMsg) this.csMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "sqteam") { if (this.sqTeamMsg) this.sqTeamMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "mchat") {
         const p = [...this.players.values()].find((x) => x.conn === conn), now = Date.now();
@@ -758,7 +760,7 @@
         ${Room.html("host")}
         <div class="rlog host" id="rlog"></div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "chase" ? `🏃 Kejar-Kejaran · ${this.csDur} detik · minimal 2 pemain` : this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       if (this._auto) { clearInterval(this._auto.id); this._auto = null; }
@@ -883,6 +885,7 @@
       if (this.mode === "map") return this.mStart();
       if (this.mode === "squad" && this.sqStart) return this.sqStart();
       if (this.mode === "dalgona" && this.dgStart) return this.dgStart();
+      if (this.mode === "chase" && this.csStart) return this.csStart();
       Music.stop();
       this.deck = safeDeck(buildSessionDeck(this.perSess), "kuis");
       if (!this.deck.length) { toast("⚠️ Tidak ada soal valid untuk sumber ini. Pilih sumber soal lain."); return this.lobby(); }
