@@ -19,7 +19,7 @@
     const s = document.createElement("script"); s.src = file; s.onload = () => res(window[g]); s.onerror = () => { proLoad[g] = null; rej(new Error("gagal memuat")); };
     document.head.appendChild(s);
   }));
-  const loadSeo = () => loadPro("questions-seo.js?v=1", "SEO_BANK");
+  const loadSeo = () => loadPro("questions-seo.js?v=2", "SEO_BANK");
   const loadCorp = () => loadPro("questions-corp.js?v=2", "CORP_BANK");
   const LV_MULT = { easy: 1, normal: 1.25, hard: 1.5, master: 2 };
 
@@ -35,7 +35,7 @@
         <div class="kicker">${modeLabel} · pilih soal</div>
         <h1 class="logo" style="font-size:clamp(28px,4vw,46px)">Soal dari <span class="hl">aplikasi</span> apa?</h1>
         <div class="appgrid">
-          <button class="appcard seo-pro" data-s="seo-pro"><span class="app-logo def">🔎</span><b>SEO Mastery</b><small>${seoN} soal · 5 topik SEO · level Easy, Normal, Hard, Master</small></button>
+          <button class="appcard seo-pro" data-s="seo-pro"><span class="app-logo def">🔎</span><b>SEO Mastery</b><small>${seoN} soal · ${seo ? seo.topics.length : 0} topik SEO · level Easy, Normal, Hard, Master</small></button>
           <button class="appcard seo-pro corp-pro" data-s="corp-pro"><span class="app-logo def">🧠</span><b>PT Cerebrum Edukanesia Nusantara</b><small>${corp ? corp.q.length : 0} soal · profil, visi-misi, IMPACT, 14 aplikasi, budaya · Easy–Master</small></button>
           <button class="appcard def" data-s=""><span class="app-logo def">⭐</span><b>Soal bawaan</b><small>Product Knowledge, UTBK, CPNS, SEO${modeLabel.includes("Peta") ? " + HOTS dengan clue" : ""}</small></button>
           ${apps.map((a) => `<button class="appcard" data-s="${a.slug}"><img class="app-logo" src="${a.logo}" alt="" loading="lazy"><b>${esc(a.nama)}</b><small>${a.types.reduce((n, t) => n + t.n, 0)} soal · ${a.types.map((t) => esc(t.nama)).join(", ")}</small></button>`).join("")}

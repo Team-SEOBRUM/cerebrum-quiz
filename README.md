@@ -70,9 +70,12 @@ Saat klik **Jadi Host**, pilih salah satu:
   Setiap soal punya ilustrasi SVG; soal & gambar ada di `seo-quiz.js` (`window.SEO_QUESTIONS`, field `img`).
 
 ## Soal SEO Mastery
-Pilihan **🔎 SEO Mastery** di layar pilih soal (Quiz Interaktif & Balapan Peta) berisi 120 soal SEO (`questions-seo.js`, dimuat saat dibutuhkan):
-- **5 topik** yang bisa dikombinasikan: ✍️ Penulisan Artikel · 🖥️ Website & Landing Page · ⚙️ SEO Technical · 🧰 Tools SEO · 🔗 SEO On-Page & Off-Page.
-- **4 level**: 🟢 Easy · 🔵 Normal · 🟠 Hard · 🔴 Master (6 soal per topik per level).
+Pilihan **🔎 SEO Mastery** di layar pilih soal (Quiz Interaktif & Balapan Peta) berisi **420 soal SEO** (`questions-seo.js`, dimuat saat dibutuhkan):
+- **8 topik** yang bisa dikombinasikan: ✍️ Penulisan Artikel · 🖥️ Website & Landing Page · ⚙️ SEO Technical · 🧰 Tools SEO · 🔗 SEO On-Page & Off-Page ·
+  🔍 Riset Keyword · 📍 Local SEO · 🤖 AI Search & E-E-A-T (AI Overviews, GEO, konten AI, YMYL).
+- **4 level**: 🟢 Easy · 🔵 Normal · 🟠 Hard · 🔴 Master (15 soal per topik per level untuk 5 topik awal, 10 untuk 3 topik baru).
+- Poka-yoke saat menambah soal: format 6 kolom dicek, 4 opsi unik ≤140 karakter, tidak boleh duplikat dengan soal lama,
+  lolos `validQ`, dan bias "jawaban benar = opsi terpanjang" diukur (saat ini ±8% untuk soal baru).
 - Quiz Interaktif: tiap level yang dipilih menjadi 1 sesi berurutan (Easy ×1 → Normal ×1,25 → Hard ×1,5 → Master ×2).
 - Balapan Peta: soal makin sulit seiring permainan; soal Hard/Master menjadi soal 🔥 HOTS.
 - Setiap soal punya penjelasan, dan panjang pilihan jawaban diseimbangkan (jawaban terpanjang tidak selalu benar).
