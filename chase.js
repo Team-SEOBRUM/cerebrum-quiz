@@ -264,6 +264,7 @@
     if (!same || c.qLock) { c.qi++; c.qid++; }
     c.qLock = false;
     const q = this.deck[c.qi % this.deck.length];
+    if (C.recap) C.recap.log(this, q);
     this.send(p, { t: "cq", id: c.qid, q: q.q, a: q.a, e: c.e });
   };
 
@@ -284,6 +285,7 @@
       if (!(ch >= 0 && ch < q.a.length)) return;
       c.qLock = true;
       const ok = ch === q.c;
+      if (C.recap) C.recap.ans(this, p, q, ch);
       let shield = false;
       if (ok) {
         c.e = Math.min(MAX_E, c.e + 1); p.score += Q_OK; c.ok++; c.run++;

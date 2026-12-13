@@ -1640,7 +1640,7 @@
       if (["question", "clue", "getready", "session", "end", "lobby", "mintro"].includes(msg.t)) this.autoBar(null);
       if (msg.t === "joined" && msg.ok) this.roomOn = !msg.started;
       else if (msg.t === "lobby") this.roomOn = true;
-      else if (!["avatarOk", "ack"].includes(msg.t)) this.roomOn = false;
+      else if (!["avatarOk", "ack", "kisi", "recap"].includes(msg.t)) this.roomOn = false;
       const song = { joined: "lobby", lobby: "lobby", getready: "quiz", session: "quiz", question: "quiz", clue: "quiz", end: "end" }[msg.t];
       if (song && !(msg.t === "joined" && !msg.ok)) { Music.gain = .55; Music.start(song); }
       if (Array.isArray(msg.rows) || Array.isArray(msg.board)) { this.lbRows = msg.rows || msg.board; this.lbQ = msg.qn ? `Soal ${msg.qn}/${msg.per || msg.nq || "?"}` : ""; }
@@ -2028,7 +2028,19 @@
   };
 
   // Dipakai mode Balapan Peta (map.js)
-  window.CQ = { validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
+  // Bank soal yang sedang dipakai host (sumber pilihan / sesi aktif) — dipakai kisi-kisi PR
+  function srcPool(H) {
+    const s = H && H.src;
+    if (s && s.pool) return s.pool;
+    if (s && s.types && window.APP_BANK) return window.APP_BANK.q.filter((q) => s.types.includes(q.cat));
+    const b = BANK() || [], cats = SESS.map((x) => x.cat), f = b.filter((q) => cats.includes(q.cat));
+    return f.length ? f : (b.length ? b : window.QUESTIONS || []);
+  }
+  function catName(H, cat) {
+    const s = H && H.src, t = s && s.typeObjs && s.typeObjs.find((x) => x.k === cat), x = SESS.find((y) => y.cat === cat);
+    return (t && (t.nama || t.name)) || (x && x.name) || String(cat || "Umum");
+  }
+  window.CQ = { srcPool, catName, validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

@@ -35,6 +35,13 @@ Saat klik **Jadi Host**, pilih salah satu:
   - 🧠 Soal muncul terus di HP sambil lari: benar = +1 ⚡ energi (maks 3) & +50, salah = 🐌 melambat 2,5 detik, benar 3× beruntun = 🛡️ perisai 3 detik.
   - ⚡ Tombol LARI = ngebut 1,5 detik. Poin: pelari +10/detik, menangkap +150, ⭐ di lapangan +40. Durasi 60–180 detik, minimal 2 pemain.
   - Host = wasit (posisi dihitung di host, dikirim 5×/detik); input HP hanya dikirim saat arah berubah. Pemain telat/kembali langsung masuk sebagai pelari.
+- **📚 Fitur belajar** (`study.js`, berlaku di semua mode):
+  - 📥 **Rangkuman akhir** — setelah game selesai, HP peserta mendapat tombol *Lihat & unduh rangkuman*: semua soal yang keluar,
+    jawaban benar, pembahasan, dan jawaban peserta sendiri (✅/❌). Host mendapat rangkuman + % peserta yang benar per soal.
+    File diunduh sebagai HTML siap cetak / simpan PDF.
+  - 📝 **Kisi-kisi / PR** — di lobby host menekan *Kisi-kisi / PR*: pilih jumlah materi (10–50 / Semua) dari bank soal yang sama
+    dengan quiz, kunci ditampilkan atau mode latihan (ketuk untuk lihat jawaban), plus pesan opsional. Bisa dikirim ke HP peserta
+    (peserta yang masuk belakangan ikut menerima) atau diunduh sebagai file untuk dibagikan via WA.
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish
   masih bisa diserang & dimundurkan selama waktu pakai skill; pemenang dikunci saat waktu skill habis (yang paling awal sampai & masih bertahan).
   Benar +1 petak · soal HOTS/sulit +1 · penjawab benar tercepat +1. Host **memilih peta**; tiap peta punya gambar, skill,
