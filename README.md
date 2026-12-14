@@ -44,8 +44,11 @@ Saat klik **Jadi Host**, pilih salah satu:
     Host bisa melihat pratinjau & menambah pesan lewat tombol *📝 Kisi-kisi*. Ganti sumber soal → kisi-kisi ikut diperbarui.
   - 🎨 **Atur ruang tunggu** (host, di lobby) — 6 tema (Kafe, Taman, Pantai, Luar Angkasa, Kelas, Neon), pengumuman berjalan (≤80 huruf),
     item on/off & frekuensi, serta tombol *🎁 Hujan item*. Pengaturan tersimpan di perangkat host.
-  - 🪙 **Item di ruang tunggu** — peserta jalan ke item untuk mengambilnya: 🪙 +1 · 🍩 +2 · ⭐ +3 · 💎 +5 · 🎁 +1~10 · 💣 −2 (terpental).
-    Papan 🏅 Kolektor (top 3) tampil di ruang tunggu. Host yang menentukan item & poin (otoritatif); poin koleksi terpisah dari skor quiz.
+  - ⚔️ **Item senjata & seru-seruan di ruang tunggu** — peserta jalan ke item untuk mengambilnya (tas maks 3), lalu ketuk itemnya di HP:
+    🍅 Tomat (lempar ke teman terdekat) · 🔨 Palu Jumbo (gepeng & terpental) · 🧊 Bom Es (beku 4 detik, tak bisa jalan) ·
+    💣 Bom (meledak 1,5 detik, semua di sekitar terpental) · 🍌 Kulit Pisang (jebakan, yang lewat terpeleset) ·
+    🎉 Konfeti (semua di sekitar ikut joget) · 🎈 Balon (melayang) · 🛡️ Perisai (tahan 1 serangan). Papan 🎯 Jagoan = serangan yang kena terbanyak.
+    Host otoritatif: item, target terdekat, efek & status beku diputuskan host; slot divalidasi & ada jeda pakai. Tidak memengaruhi skor quiz.
     dengan quiz, kunci ditampilkan atau mode latihan (ketuk untuk lihat jawaban), plus pesan opsional. Bisa dikirim ke HP peserta
     (peserta yang masuk belakangan ikut menerima) atau diunduh sebagai file untuk dibagikan via WA.
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish

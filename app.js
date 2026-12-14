@@ -1631,7 +1631,7 @@
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "mc") { this.mcRecv(msg); return; }
       if (msg.t === "gpause") { this.gPause(msg); return; }
-      if (/^r(roster|w|e|p|c|d|s|th|it|g)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
+      if (/^r(roster|w|e|p|c|d|s|th|it|g|fx|v)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
       if (msg.t === "sqteams") { if (this.sqTeamsMsg) this.sqTeamsMsg(msg); return; }
       if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }
