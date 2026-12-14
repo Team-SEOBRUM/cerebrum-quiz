@@ -39,6 +39,7 @@ Saat klik **Jadi Host**, pilih salah satu:
   - 📥 **Rangkuman akhir** — setelah game selesai, HP peserta mendapat tombol *Lihat & unduh rangkuman*: semua soal yang keluar,
     jawaban benar, pembahasan, dan jawaban peserta sendiri (✅/❌). Host mendapat rangkuman + % peserta yang benar per soal.
     File diunduh sebagai HTML siap cetak / simpan PDF.
+  - 📝 **Kisi-kisi otomatis di ruang tunggu** — setiap quiz/mode otomatis mengirim kisi-kisi (20 soal acak dari bank soal yang dipilih, mode latihan: ketuk untuk lihat jawaban & pembahasan) ke HP peserta yang masuk lobby, lewat tombol 📝. Ganti sumber soal → kisi-kisi diperbarui; kisi buatan host tidak ditimpa.
   - 📝 **Kisi-kisi / PR** — di lobby host menekan *Kisi-kisi / PR*: pilih jumlah materi (10–50 / Semua) dari bank soal yang sama
     dengan quiz, kunci ditampilkan atau mode latihan (ketuk untuk lihat jawaban), plus pesan opsional. Bisa dikirim ke HP peserta
     (peserta yang masuk belakangan ikut menerima) atau diunduh sebagai file untuk dibagikan via WA.
@@ -113,7 +114,7 @@ bukan latihan soal ujian: tujuannya melatih pemahaman tim tentang tiap aplikasi 
   game tidak dimulai dan host diminta memilih sumber lain. Tim Squad tidak bisa dimulai dengan kurang dari 2 pemain.
 
 ## Fitur di semua mode
-- Ruang tunggu: tombol **👊 Pukul sekitar** / **🦵 Tendang sekitar** — sekali klik, semua pemain di dekatmu kena & **terpental** menjauh (tendangan jangkauannya lebih luas & lebih jauh). Ketuk teman → 👋 Sapa / 👊 Pukul / 🦵 Tendang / 🙌 Tos untuk satu orang. Tombol **tarian**: 💃 Goyang, 🕺 Disko, 🤖 Robot, 🌀 Putar, 🦘 Lompat, 🌊 Ombak.
+- Ruang tunggu: tombol **👊 Pukul sekitar** / **🦵 Tendang sekitar** — sekali klik, semua pemain di dekatmu kena & **terpental** menjauh (tendangan jangkauannya lebih luas & lebih jauh). Ketuk teman → 👋 Sapa / 👊 Pukul / 🦵 Tendang / 🙌 Tos untuk satu orang. Tombol **emote**: 💃 Goyang, 🕺 Disko, 🤖 Robot, 🌀 Putar, 🦘 Lompat, 🌊 Ombak.
 - Pop-up "menunggu pemain tersambung kembali" menampilkan **PIN room** agar pemain mudah masuk lagi.
 - Balapan Peta: sidebar host menampilkan **daftar skill peta & keterangannya**.
 - 🛋️ **Ruang tunggu interaktif**: setelah peserta klik "Oke, gas! 🚀", mereka masuk ruang tunggu bersama. Tap/klik lantai untuk

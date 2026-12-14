@@ -109,9 +109,10 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
   Host.lobby = function () {
     const r = H0.lobby.apply(this, arguments);
     this.rcReset();
+    this.kisiAuto();
     const mid = document.querySelector(".lobby-mid #nextBtn");
     if (mid) {
-      mid.insertAdjacentHTML("afterend", `<button class="btn white st-kbtn" id="kisiBtn">📝 Kisi-kisi / PR${this.kisi ? ` <small>✓ terkirim ${this.kisi.items.length}</small>` : ""}</button>`);
+      mid.insertAdjacentHTML("afterend", `<button class="btn white st-kbtn" id="kisiBtn">📝 Kisi-kisi / PR${this.kisi ? ` <small>✓ ${this.kisi.auto ? "otomatis" : "terkirim"} ${this.kisi.items.length}</small>` : ""}</button>`);
       document.getElementById("kisiBtn").onclick = () => { Sfx.tick(); this.kisiPanel(); };
     }
     return r;
@@ -179,10 +180,28 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
       const b = document.getElementById("kisiBtn"); if (b) b.innerHTML = `📝 Kisi-kisi / PR <small>✓ terkirim ${this.kisi.items.length}</small>`;
     };
   };
+  // Kisi-kisi otomatis untuk setiap quiz: dibuat dari bank soal quiz yang dipilih & dikirim ke peserta di ruang tunggu.
+  // Host tetap bisa menggantinya lewat tombol 📝 (kisi buatan host tidak ditimpa).
+  const AUTO_N = 20;
+  Host.kisiAuto = function () {
+    if (this.kisi && !this.kisi.auto) return;
+    let pool = [];
+    try { pool = C.safeDeck(C.srcPool(this), "kisi"); } catch { pool = []; }
+    if (!pool.length) { this.kisi = null; return; }
+    const title = `Kisi-kisi ${modeName(this.mode)}${this.src ? ` — ${this.src.appName || this.src.label || ""}` : ""}`;
+    const sig = `${this.mode}|${title}|${pool.length}`;
+    if (this.kisi && this.kisi.sig === sig) return; // sumber sama → tidak dikirim ulang
+    const cats = [...new Set(pool.map((q) => q.cat))];
+    const pick = pool.length <= AUTO_N ? pool : shuffle(pool).slice(0, AUTO_N);
+    const items = cats.flatMap((c) => pick.filter((q) => q.cat === c)).map((q) => ({ ...item(q), topic: C.catName(this, q.cat) }));
+    this.kisi = { id: Date.now().toString(36), auto: true, sig, title, practice: true, items,
+      note: "Pelajari dulu sebelum quiz dimulai! Ketuk tiap soal untuk melihat jawaban & pembahasannya." };
+    this.onlinePlayers().forEach((p) => this.kisiSend(p));
+  };
   Host.kisiSend = function (p) {
     const k = this.kisi; if (!k || !p || !p.online) return;
     const of = Math.ceil(k.items.length / CHUNK);
-    for (let i = 0; i < of; i++) H0.send.call(this, p, { t: "kisi", id: k.id, part: i, of, title: k.title, note: k.note, practice: k.practice, items: k.items.slice(i * CHUNK, (i + 1) * CHUNK) });
+    for (let i = 0; i < of; i++) H0.send.call(this, p, { t: "kisi", id: k.id, auto: k.auto ? 1 : 0, part: i, of, title: k.title, note: k.note, practice: k.practice, items: k.items.slice(i * CHUNK, (i + 1) * CHUNK) });
   };
 
   // =========================================================
@@ -200,7 +219,7 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
   Player.mOnMsg = function (m) {
     if (m.t === "kisi") {
       this.kisiSt = collect(this.kisiSt, m);
-      if (this.kisiSt.done) { this.kisiFab(); toast(`📝 Host mengirim kisi-kisi PR (${this.kisiSt.items.length} soal) — ketuk tombol 📝 untuk belajar`); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
+      if (this.kisiSt.done) { this.kisiFab(); toast(m.auto ? `📝 Ada kisi-kisi quiz ini (${this.kisiSt.items.length} soal) — ketuk tombol 📝 untuk belajar dulu` : `📝 Host mengirim kisi-kisi PR (${this.kisiSt.items.length} soal) — ketuk tombol 📝 untuk belajar`); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
       return true;
     }
     if (m.t === "recap") {

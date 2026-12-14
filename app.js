@@ -1526,7 +1526,7 @@
           ${Room.html("phone")}
           <div class="emotes">${EMOTES.map((e, i) => `<button class="emo" data-e="${i}">${e}</button>`).join("")}</div>
           <div class="ratk"><button class="btn ratk-b hit" data-a="hit">👊 Pukul sekitar</button><button class="btn ratk-b kick" data-a="kick">🦵 Tendang sekitar</button></div>
-          <div class="emotes dances"><b>Tarian:</b>${DANCES.map(([k, t]) => `<button class="emo dnc" data-d="${k}">${t}</button>`).join("")}</div>
+          <div class="emotes dances"><b>Emote:</b>${DANCES.map(([k, t]) => `<button class="emo dnc" data-d="${k}">${t}</button>`).join("")}</div>
           <form class="rchat" id="rchat" autocomplete="off"><input id="rcIn" maxlength="60" placeholder="💬 Ketik pesan untuk semua…" enterkeyhint="send"><button class="btn green" type="submit">Kirim</button></form>
           <div class="rlog" id="rlog"></div>
           <button class="btn outline" id="editChar">✏️ Ubah karakter</button>
