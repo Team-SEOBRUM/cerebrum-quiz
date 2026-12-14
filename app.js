@@ -1631,7 +1631,7 @@
       if (!msg || typeof msg !== "object") return;
       if (msg.t === "mc") { this.mcRecv(msg); return; }
       if (msg.t === "gpause") { this.gPause(msg); return; }
-      if (/^r(roster|w|e|p|c|d|s)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
+      if (/^r(roster|w|e|p|c|d|s|th|it|g)$/.test(msg.t)) { this.roomOnMsg(msg); return; }
       if (msg.t === "autonext") { this.autoBar(msg); return; }
       if (msg.t === "sqteams") { if (this.sqTeamsMsg) this.sqTeamsMsg(msg); return; }
       if (msg.t === "skhist") { this.skHistUpd(msg.h); return; }
@@ -2040,7 +2040,7 @@
     const s = H && H.src, t = s && s.typeObjs && s.typeObjs.find((x) => x.k === cat), x = SESS.find((y) => y.cat === cat);
     return (t && (t.nama || t.name)) || (x && x.name) || String(cat || "Umum");
   }
-  window.CQ = { srcPool, catName, validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
+  window.CQ = { Room, srcPool, catName, validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {

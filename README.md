@@ -39,8 +39,13 @@ Saat klik **Jadi Host**, pilih salah satu:
   - 📥 **Rangkuman akhir** — setelah game selesai, HP peserta mendapat tombol *Lihat & unduh rangkuman*: semua soal yang keluar,
     jawaban benar, pembahasan, dan jawaban peserta sendiri (✅/❌). Host mendapat rangkuman + % peserta yang benar per soal.
     File diunduh sebagai HTML siap cetak / simpan PDF.
-  - 📝 **Kisi-kisi otomatis di ruang tunggu** — setiap quiz/mode otomatis mengirim kisi-kisi (20 soal acak dari bank soal yang dipilih, mode latihan: ketuk untuk lihat jawaban & pembahasan) ke HP peserta yang masuk lobby, lewat tombol 📝. Ganti sumber soal → kisi-kisi diperbarui; kisi buatan host tidak ditimpa.
-  - 📝 **Kisi-kisi / PR** — di lobby host menekan *Kisi-kisi / PR*: pilih jumlah materi (10–50 / Semua) dari bank soal yang sama
+  - 📝 **Kisi-kisi otomatis di ruang tunggu** — setiap quiz/mode otomatis menampilkan kisi-kisi di pop-up HP peserta saat masuk lobby (dan lewat tombol 📝):
+    hanya **arah materi** — topik, porsi (%), sebaran level, dan pokok bahasan (istilah yang diambil dari kalimat soal) — **tanpa soal, kunci jawaban, atau unduhan**.
+    Host bisa melihat pratinjau & menambah pesan lewat tombol *📝 Kisi-kisi*. Ganti sumber soal → kisi-kisi ikut diperbarui.
+  - 🎨 **Atur ruang tunggu** (host, di lobby) — 6 tema (Kafe, Taman, Pantai, Luar Angkasa, Kelas, Neon), pengumuman berjalan (≤80 huruf),
+    item on/off & frekuensi, serta tombol *🎁 Hujan item*. Pengaturan tersimpan di perangkat host.
+  - 🪙 **Item di ruang tunggu** — peserta jalan ke item untuk mengambilnya: 🪙 +1 · 🍩 +2 · ⭐ +3 · 💎 +5 · 🎁 +1~10 · 💣 −2 (terpental).
+    Papan 🏅 Kolektor (top 3) tampil di ruang tunggu. Host yang menentukan item & poin (otoritatif); poin koleksi terpisah dari skor quiz.
     dengan quiz, kunci ditampilkan atau mode latihan (ketuk untuk lihat jawaban), plus pesan opsional. Bisa dikirim ke HP peserta
     (peserta yang masuk belakangan ikut menerima) atau diunduh sebagai file untuk dibagikan via WA.
 - **🗺️ Balapan Peta** — maks 30 soal. Pemain berjalan di peta 30 petak. Sampai di 🏁 **belum langsung menang**: pemain di garis finish

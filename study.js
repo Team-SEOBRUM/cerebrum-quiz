@@ -1,6 +1,6 @@
 /* Cerebrum Quiz — fitur belajar:
  * 1) 📥 Rangkuman akhir: semua soal yang keluar + jawaban benar + pembahasan (+ jawaban peserta) bisa diunduh.
- * 2) 📝 Kisi-kisi / PR: host mengirim materi dari bank soal yang dipakai ke peserta di lobby untuk dipelajari dulu.
+ * 2) 📝 Kisi-kisi: arah materi (topik, porsi, level, pokok bahasan — tanpa soal/kunci) otomatis tampil di HP peserta di ruang tunggu.
  * Bekerja untuk semua mode (merekam lewat Host.send "question" & pesan "answer").
  */
 (() => {
@@ -79,6 +79,48 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
   }
   const unfab = (id) => document.getElementById(id)?.remove();
 
+  // ---------- Kisi-kisi (cetak biru materi) ----------
+  const STOP = new Set("yang dan atau di ke dari untuk pada adalah ini itu dengan dalam sebagai oleh agar saat jika bila tidak lebih paling apa berikut manakah mana berapa siapa bagaimana mengapa kapan disebut termasuk sebuah suatu para setiap sering harus akan bisa dapat juga menurut contoh tahap pertama terakhir urutan kombinasi pernyataan salah benar fitur aplikasi soal bukan permanen gratis hp pt pk cerebrum tentang posts wi daftar the a an of to in is".split(" "));
+  // Pokok bahasan diambil dari kalimat soal (istilah/akronim/frasa kapital), bukan dari jawaban → kunci tidak bocor
+  function keywords(stems, n = 8) {
+    const cnt = new Map();
+    const add = (k) => { k = k.replace(/\s+/g, " ").trim(); const key = k.toLowerCase(); if (k.length < 2 || k.length > 30 || STOP.has(key)) return; const o = cnt.get(key) || { k, n: 0 }; o.n++; cnt.set(key, o); };
+    for (const s0 of stems) {
+      const s = String(s0).replace(/…|\.\.\./g, " ");
+      (s.match(/\b[A-Z][A-Z0-9]{1,7}(?:-[A-Z0-9]+)?\b/g) || []).forEach(add);
+      (s.match(/"([^"]{3,28})"/g) || []).forEach((x) => add(x.slice(1, -1)));
+      s.split(/(?<=[.?!:])\s+/).forEach((sent) => (sent.slice(1).match(/\b[A-Z][a-z]+[A-Za-z]*(?:\s+(?:&\s+)?[A-Z][A-Za-z]+)*/g) || []).forEach(add));
+    }
+    // kata tunggal biasa (bukan akronim/frasa) baru dipakai bila sering muncul (≥3) & tidak tercakup frasa lain
+    const all = [...cnt.values()].sort((a, b) => b.n - a.n), top = all.map((x) => x.k);
+    return all.filter(({ k, n: c }) => /[A-Z]{2}/.test(k) || (k.includes(" ") && k.split(" ").length <= 4) || (c >= 3 && !top.some((o) => o !== k && o.includes(" ") && o.toLowerCase().includes(k.toLowerCase())))).map((x) => x.k).slice(0, n);
+  }
+  const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+  function cleanBp(m) {
+    if (!m || !m.bp || !Array.isArray(m.topics)) return null;
+    const topics = m.topics.slice(0, 40).map((t) => ({ n: str(t && t.n, 60), c: Math.max(0, +(t && t.c) || 0), pct: Math.max(0, Math.min(100, +(t && t.pct) || 0)),
+      lv: (Array.isArray(t && t.lv) ? t.lv : []).slice(0, 6).map((x) => [str(x && x[0], 20), Math.max(0, +(x && x[1]) || 0)]),
+      kw: (Array.isArray(t && t.kw) ? t.kw : []).slice(0, 10).map((x) => str(x, 30)).filter(Boolean) })).filter((t) => t.n && t.c);
+    return topics.length ? { id: str(m.id, 20), title: str(m.title, 120) || "Kisi-kisi", note: str(m.note, 300), total: Math.max(0, +m.total || 0), topics } : null;
+  }
+  const bpHtml = (bp) => `<div class="kb-sum">📚 <b>${bp.topics.length} topik</b> · bank ${bp.total} soal — soal quiz diambil acak dari materi ini</div>
+    <div class="kb-list">${bp.topics.map((t, i) => `<div class="kb-it"><div class="kb-h"><b>${i + 1}. ${esc(t.n)}</b><span>±${t.pct}%</span></div>
+      <div class="kb-bar"><i style="width:${t.pct}%"></i></div>
+      ${t.lv.length ? `<div class="kb-lv">${t.lv.map(([n, c]) => `<span>${esc(n)} · ${c}</span>`).join("")}</div>` : ""}
+      ${t.kw.length ? `<div class="kb-kw"><small>Pokok bahasan:</small>${t.kw.map((k) => `<span>${esc(k)}</span>`).join("")}</div>` : ""}</div>`).join("")}</div>`;
+  function bpView(bp) {
+    document.getElementById("stView")?.remove();
+    const ov = document.createElement("div"); ov.id = "stView"; ov.className = "st-view";
+    ov.innerHTML = `<div class="st-card"><div class="st-head"><b>📝 ${esc(bp.title)}</b><button class="st-x" aria-label="Tutup">✕</button></div>
+      ${bp.note ? `<div class="st-note">📌 ${esc(bp.note)}</div>` : ""}
+      <p class="st-tip">Ini <b>arah soal</b> quiz nanti: topik, porsinya, dan pokok bahasan yang perlu kamu pelajari.</p>
+      ${bpHtml(bp)}<button class="btn green" id="kbOk">Siap belajar! ✓</button></div>`;
+    document.body.appendChild(ov);
+    const close = () => ov.remove();
+    ov.querySelector(".st-x").onclick = close; ov.querySelector("#kbOk").onclick = close;
+    ov.onclick = (e) => { if (e.target === ov) close(); };
+  }
+
   // =========================================================
   //  HOST — rekam soal & jawaban
   // =========================================================
@@ -112,7 +154,7 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
     this.kisiAuto();
     const mid = document.querySelector(".lobby-mid #nextBtn");
     if (mid) {
-      mid.insertAdjacentHTML("afterend", `<button class="btn white st-kbtn" id="kisiBtn">📝 Kisi-kisi / PR${this.kisi ? ` <small>✓ ${this.kisi.auto ? "otomatis" : "terkirim"} ${this.kisi.items.length}</small>` : ""}</button>`);
+      mid.insertAdjacentHTML("afterend", `<button class="btn white st-kbtn" id="kisiBtn">📝 Kisi-kisi${this.kisi ? ` <small>✓ ${this.kisi.auto ? "otomatis" : "terkirim"}</small>` : ""}</button>`);
       document.getElementById("kisiBtn").onclick = () => { Sfx.tick(); this.kisiPanel(); };
     }
     return r;
@@ -148,60 +190,53 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
   //  HOST — kisi-kisi / PR
   // =========================================================
   Host.kisiPanel = function () {
-    const pool = C.safeDeck(C.srcPool(this), "kisi");
-    if (!pool.length) { toast("⚠️ Bank soal sumber ini kosong."); return; }
-    const cats = [...new Set(pool.map((q) => q.cat))];
-    let n = Math.min(20, pool.length), key = "show";
+    const bp = this.kisiBuild();
+    if (!bp) { toast("⚠️ Bank soal sumber ini kosong."); return; }
     document.getElementById("stView")?.remove();
     const ov = document.createElement("div"); ov.id = "stView"; ov.className = "st-view";
-    const counts = [10, 20, 30, 50].filter((x) => x < pool.length);
-    ov.innerHTML = `<div class="st-card"><div class="st-head"><b>📝 Kisi-kisi / PR untuk peserta</b><button class="st-x" aria-label="Tutup">✕</button></div>
-      <p class="st-tip">Materi diambil dari <b>bank soal yang sama</b> dengan quiz ini (${pool.length} soal, ${cats.length} topik). Pilih "Semua" agar seluruh soal quiz bisa dipelajari.</p>
-      <div class="st-topics">${cats.slice(0, 12).map((c) => `<span>${esc(C.catName(this, c))} · ${pool.filter((q) => q.cat === c).length}</span>`).join("")}${cats.length > 12 ? `<span>+${cats.length - 12} topik</span>` : ""}</div>
-      <b>Jumlah materi</b><div class="chips" id="kN">${counts.map((c) => `<button class="chip${c === n ? " on" : ""}" data-v="${c}">${c} soal</button>`).join("")}<button class="chip${n === pool.length ? " on" : ""}" data-v="${pool.length}">Semua (${pool.length})</button></div>
-      <b>Kunci jawaban</b><div class="chips" id="kK"><button class="chip on" data-v="show">✅ Tampilkan + pembahasan</button><button class="chip" data-v="practice">🙈 Latihan (ketuk untuk lihat)</button></div>
-      <b>Pesan untuk peserta <small class="muted">(opsional)</small></b><textarea id="kNote" maxlength="300" rows="2" placeholder="Contoh: Pelajari sebelum quiz dimulai jam 10.00 ya!">${esc(this.kisi ? this.kisi.note : "")}</textarea>
-      <div class="st-foot"><button class="btn green" id="kSend">📤 Kirim ke HP peserta</button><button class="btn white" id="kDl">📥 Unduh file (bagikan via WA)</button></div></div>`;
+    ov.innerHTML = `<div class="st-card"><div class="st-head"><b>📝 Kisi-kisi untuk peserta</b><button class="st-x" aria-label="Tutup">✕</button></div>
+      <p class="st-tip">Kisi-kisi hanya berisi <b>arah materi</b> (topik, porsi, level & pokok bahasan) — <b>tanpa soal & kunci jawaban</b>. Otomatis tampil di HP peserta di ruang tunggu.</p>
+      ${bpHtml(bp)}
+      <b>Pesan untuk peserta <small class="muted">(opsional)</small></b><textarea id="kNote" maxlength="300" rows="2" placeholder="Contoh: Fokus pelajari tahapan seleksi ya!">${esc(bp.note || "")}</textarea>
+      <div class="st-foot"><button class="btn green" id="kSend">📤 Kirim ulang ke HP peserta</button></div></div>`;
     document.body.appendChild(ov);
-    const chips = (id, set) => ov.querySelectorAll(`#${id} .chip`).forEach((b) => b.onclick = () => { ov.querySelectorAll(`#${id} .chip`).forEach((x) => x.classList.remove("on")); b.classList.add("on"); set(b.dataset.v); Sfx.tick(); });
-    chips("kN", (v) => n = +v); chips("kK", (v) => key = v);
     ov.querySelector(".st-x").onclick = () => ov.remove();
-    const build = () => {
-      const pick = n >= pool.length ? pool : shuffle(pool).slice(0, n);
-      const order = cats.flatMap((c) => pick.filter((q) => q.cat === c)); // dikelompokkan per topik
-      return { id: Date.now().toString(36), title: `Kisi-kisi ${this.src ? this.src.label || this.src.appName : "Quiz Team SEOBRUM"}`, note: ov.querySelector("#kNote").value.trim().slice(0, 300),
-        practice: key === "practice", items: order.map((q) => ({ ...item(q), topic: C.catName(this, q.cat) })) };
-    };
-    ov.querySelector("#kDl").onclick = () => { const k = build(); download(`kisi-kisi-${stamp()}.html`, docHtml({ title: k.title, sub: `${k.items.length} soal · PR sebelum quiz · ${stamp()}`, note: k.note, items: k.items, keyAtEnd: k.practice })); };
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     ov.querySelector("#kSend").onclick = () => {
-      this.kisi = build();
+      const note = ov.querySelector("#kNote").value.trim().slice(0, 300);
+      this.kisi = { ...bp, id: Date.now().toString(36), note, auto: false, custom: true };
       const on = this.onlinePlayers(); on.forEach((p) => this.kisiSend(p));
-      ov.remove(); toast(`📤 Kisi-kisi (${this.kisi.items.length} soal) dikirim ke ${on.length} peserta`); Sfx.go();
-      const b = document.getElementById("kisiBtn"); if (b) b.innerHTML = `📝 Kisi-kisi / PR <small>✓ terkirim ${this.kisi.items.length}</small>`;
+      ov.remove(); toast(`📤 Kisi-kisi dikirim ke ${on.length} peserta`); Sfx.go();
+      const b = document.getElementById("kisiBtn"); if (b) b.innerHTML = `📝 Kisi-kisi <small>✓ terkirim</small>`;
     };
   };
-  // Kisi-kisi otomatis untuk setiap quiz: dibuat dari bank soal quiz yang dipilih & dikirim ke peserta di ruang tunggu.
-  // Host tetap bisa menggantinya lewat tombol 📝 (kisi buatan host tidak ditimpa).
-  const AUTO_N = 20;
-  Host.kisiAuto = function () {
-    if (this.kisi && !this.kisi.auto) return;
+  // Kisi-kisi = cetak biru materi dari bank soal quiz: topik, porsi, level & pokok bahasan (BUKAN soal/kunci).
+  Host.kisiBuild = function () {
     let pool = [];
     try { pool = C.safeDeck(C.srcPool(this), "kisi"); } catch { pool = []; }
-    if (!pool.length) { this.kisi = null; return; }
-    const title = `Kisi-kisi ${modeName(this.mode)}${this.src ? ` — ${this.src.appName || this.src.label || ""}` : ""}`;
-    const sig = `${this.mode}|${title}|${pool.length}`;
-    if (this.kisi && this.kisi.sig === sig) return; // sumber sama → tidak dikirim ulang
+    if (!pool.length) return null;
+    const lvName = {}; ((this.src && this.src.levels) || []).forEach((l) => (lvName[l.k] = `${l.icon || ""} ${l.nama}`.trim()));
     const cats = [...new Set(pool.map((q) => q.cat))];
-    const pick = pool.length <= AUTO_N ? pool : shuffle(pool).slice(0, AUTO_N);
-    const items = cats.flatMap((c) => pick.filter((q) => q.cat === c)).map((q) => ({ ...item(q), topic: C.catName(this, q.cat) }));
-    this.kisi = { id: Date.now().toString(36), auto: true, sig, title, practice: true, items,
-      note: "Pelajari dulu sebelum quiz dimulai! Ketuk tiap soal untuk melihat jawaban & pembahasannya." };
+    const topics = cats.map((c) => {
+      const qs = pool.filter((q) => q.cat === c);
+      const lv = Object.entries(qs.reduce((o, q) => (lvName[q.lv] ? ((o[lvName[q.lv]] = (o[lvName[q.lv]] || 0) + 1), o) : o), {}));
+      return { n: String(C.catName(this, c)).slice(0, 60), c: qs.length, pct: Math.max(1, Math.round((qs.length / pool.length) * 100)), lv, kw: keywords(qs.map((q) => q.q)) };
+    }).sort((a, b) => b.c - a.c).slice(0, 40);
+    const title = `Kisi-kisi ${modeName(this.mode)}${this.src ? ` — ${this.src.appName || this.src.label || ""}` : ""}`;
+    return { title, total: pool.length, topics, note: (this.kisi && this.kisi.note) || "", sig: `${this.mode}|${title}|${pool.length}` };
+  };
+  // Otomatis untuk setiap quiz di ruang tunggu; kisi yang dikirim host (pesan khusus) tidak ditimpa
+  Host.kisiAuto = function () {
+    if (this.kisi && this.kisi.custom) return;
+    const bp = this.kisiBuild();
+    if (!bp) { this.kisi = null; return; }
+    if (this.kisi && this.kisi.sig === bp.sig) return;
+    this.kisi = { ...bp, id: Date.now().toString(36), auto: true, note: "Pelajari materi ini dulu sebelum quiz dimulai! 💪" };
     this.onlinePlayers().forEach((p) => this.kisiSend(p));
   };
   Host.kisiSend = function (p) {
     const k = this.kisi; if (!k || !p || !p.online) return;
-    const of = Math.ceil(k.items.length / CHUNK);
-    for (let i = 0; i < of; i++) H0.send.call(this, p, { t: "kisi", id: k.id, auto: k.auto ? 1 : 0, part: i, of, title: k.title, note: k.note, practice: k.practice, items: k.items.slice(i * CHUNK, (i + 1) * CHUNK) });
+    H0.send.call(this, p, { t: "kisi", bp: 1, id: k.id, auto: k.auto ? 1 : 0, title: k.title, note: k.note, total: k.total, topics: k.topics });
   };
 
   // =========================================================
@@ -218,8 +253,14 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
   };
   Player.mOnMsg = function (m) {
     if (m.t === "kisi") {
-      this.kisiSt = collect(this.kisiSt, m);
-      if (this.kisiSt.done) { this.kisiFab(); toast(m.auto ? `📝 Ada kisi-kisi quiz ini (${this.kisiSt.items.length} soal) — ketuk tombol 📝 untuk belajar dulu` : `📝 Host mengirim kisi-kisi PR (${this.kisiSt.items.length} soal) — ketuk tombol 📝 untuk belajar`); try { navigator.vibrate && navigator.vibrate(60); } catch {} }
+      const bp = cleanBp(m); if (!bp) return true;
+      const fresh = !this.kisiSt || this.kisiSt.id !== bp.id;
+      this.kisiSt = bp; this.kisiFab();
+      if (fresh) {
+        toast(`📝 Kisi-kisi quiz sudah ada — ${bp.topics.length} topik. Ketuk 📝 untuk melihat arah soal`);
+        try { navigator.vibrate && navigator.vibrate(60); } catch {}
+        if (!document.getElementById("wbView") && !document.getElementById("stView")) bpView(bp);
+      }
       return true;
     }
     if (m.t === "recap") {
@@ -237,14 +278,13 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
       return true;
     }
     if (m.t === "getready" || m.t === "question") { unfab("rcFab"); const k = document.getElementById("kisiFab"); if (k) k.hidden = true; }
-    if (m.t === "lobby") { unfab("rcFab"); this.rcSt = null; if (this.kisiSt && this.kisiSt.done) this.kisiFab(); }
-    if (m.t === "end" && this.kisiSt && this.kisiSt.done) setTimeout(() => this.kisiFab(), 50);
+    if (m.t === "lobby") { unfab("rcFab"); this.rcSt = null; if (this.kisiSt) this.kisiFab(); }
+    if (m.t === "end" && this.kisiSt) setTimeout(() => this.kisiFab(), 50);
     return P0 ? P0.call(this, m) : false;
   };
   Player.kisiFab = function () {
-    const st = this.kisiSt; if (!st || !st.done) return;
-    fab("kisiFab", `📝 Kisi-kisi <small>${st.items.length}</small>`, () => viewer({ title: st.title || "Kisi-kisi", note: st.note, items: st.items, practice: st.practice,
-      onDl: () => download(`kisi-kisi-${stamp()}.html`, docHtml({ title: st.title || "Kisi-kisi", sub: `${st.items.length} soal · PR sebelum quiz`, note: st.note, items: st.items, keyAtEnd: st.practice })) }));
+    const st = this.kisiSt; if (!st) return;
+    fab("kisiFab", `📝 Kisi-kisi <small>${st.topics.length} topik</small>`, () => bpView(st));
   };
 
   // mode Kejar-Kejaran memakai soal per pemain (bukan deck[qi])
