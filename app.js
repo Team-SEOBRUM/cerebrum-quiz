@@ -1640,7 +1640,7 @@
       if (["question", "clue", "getready", "session", "end", "lobby", "mintro"].includes(msg.t)) this.autoBar(null);
       if (msg.t === "joined" && msg.ok) this.roomOn = !msg.started;
       else if (msg.t === "lobby") this.roomOn = true;
-      else if (!["avatarOk", "ack", "kisi", "recap"].includes(msg.t)) this.roomOn = false;
+      else if (!["avatarOk", "ack", "kisi", "recap", "wboard"].includes(msg.t)) this.roomOn = false;
       const song = { joined: "lobby", lobby: "lobby", getready: "quiz", session: "quiz", question: "quiz", clue: "quiz", end: "end" }[msg.t];
       if (song && !(msg.t === "joined" && !msg.ok)) { Music.gain = .55; Music.start(song); }
       if (Array.isArray(msg.rows) || Array.isArray(msg.board)) { this.lbRows = msg.rows || msg.board; this.lbQ = msg.qn ? `Soal ${msg.qn}/${msg.per || msg.nq || "?"}` : ""; }

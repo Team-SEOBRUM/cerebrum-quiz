@@ -61,6 +61,7 @@ Saat klik **Jadi Host**, pilih salah satu:
   Soal HOTS bawaan didahului layar **clue** (`questions-hots.js`). Skill lawan terlihat di peta & daftar posisi.
 
 - **✍️ Duel Penulis** — quiz penulisan artikel (34 soal di `writer.js`, pilih 10/15/20 soal) dengan skill.
+  📖 **Onboarding "Cara main"**: kartu cara main di layar setelan host, layar boarding di awal game (lanjut otomatis 25 detik), dan overlay di HP peserta saat masuk lobby & saat game dimulai (tertutup otomatis begitu soal muncul).
   Skill didapat dari 3x benar beruntun atau benar ⭐ Soal Bintang (tiap soal ke-5); tas maks 3:
   ✌️ Poin Ganda · ✂️ Hapus 2 · 🧱 Writer's Block · 🧲 Magnet Poin (curi 100 + 50 × nomor soal) · 🛡️ Perisai ·
   🔥 Penjaga Streak · 💎 Bonus Kilat (+500) · 🖋️ Tinta Tumpah (tutup jawaban lawan) · 🏹 Panah Robin (curi dari #1) · 🔀 Tukar Skor.

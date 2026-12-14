@@ -306,4 +306,78 @@
     if (bottom) bottom.insertAdjacentHTML("beforebegin", `<div class="wbox">${this.wInvHtml()}<p class="foot" style="text-align:center;margin:4px auto 0">Pakai skill sebelum soal berikutnya! ⚔️</p></div>`);
     this.wBind();
   };
+  // =========================================================
+  //  ONBOARDING "Cara main" — host (setelan, layar pembuka) & HP peserta
+  // =========================================================
+  const boardHtml = () => `<div class="wb">
+    <div class="wb-hero"><span class="wb-ico">✍️</span><div><b>Apa itu Duel Penulis?</b>
+      <p>Quiz <b>penulisan artikel &amp; SEO</b> yang seru karena pemain bisa saling serang pakai <b>skill</b>. Jawab benar &amp; cepat, kumpulkan skill, lalu jegal lawanmu!</p></div></div>
+    <ol class="wb-steps">
+      <li><span>1</span><div><b>Jawab soal</b><small>Benar &amp; makin cepat = poin makin besar.</small></div></li>
+      <li><span>2</span><div><b>Dapat skill</b><small>Benar 3× beruntun, atau benar di ⭐ Soal Bintang (tiap soal ke-${STAR_EVERY}). Tas maks ${MAX_INV} skill.</small></div></li>
+      <li><span>3</span><div><b>Pakai skill</b><small>Setelah soal, buka 🎒 Skill Penulis di HP lalu ketuk <b>PAKAI</b> — sebelum soal berikutnya.</small></div></li>
+      <li><span>4</span><div><b>Jadi juara</b><small>Poin tertinggi di akhir = Juara 1-2-3 🏆</small></div></li>
+    </ol>
+    <div class="wb-sub">🎒 Daftar skill</div>
+    <div class="wb-sk">${Object.values(SK).map((x) => `<div><i>${x.icon}</i><span><b>${esc(x.name)}</b><small>${esc(x.desc)}</small></span></div>`).join("")}</div>
+  </div>`;
+
+  // Host: kartu "Cara main" di layar setelan
+  const wSetup0 = Host.wSetup;
+  Host.wSetup = function () {
+    const r = wSetup0.apply(this, arguments);
+    const back = document.getElementById("back");
+    if (back && !document.querySelector(".wb-card")) back.insertAdjacentHTML("beforebegin", `<div class="card wb-card"><b>📖 Cara main</b>${boardHtml()}</div>`);
+    return r;
+  };
+  // Host: layar boarding sebelum game dimulai (juga dikirim ke HP)
+  const start0 = Host.start;
+  Host.start = function () {
+    if (this.mode !== "writer" || this.wBoarding) { this.wBoarding = false; return start0.apply(this, arguments); }
+    if (!this.onlinePlayers().length) return start0.apply(this, arguments);
+    this.wBoarding = true; this.phase = "wboard";
+    try { this.peer && this.peer.broadcast({ t: "wboard", go: 1 }); } catch {}
+    render(`
+      <div class="center" style="justify-content:flex-start;padding-top:20px">
+        <div class="kicker">✍️ Duel Penulis · ${this.perSess} soal · ${this.time} detik/soal</div>
+        <h1 class="logo" style="font-size:clamp(28px,4vw,46px)">Cara main <span class="hl">Duel Penulis</span></h1>
+        <div class="card wb-card wb-big">${boardHtml()}</div>
+      </div>
+      <div class="host-actions"><button class="btn green" id="nextBtn">Mengerti, mulai! ▶</button></div>`);
+    Sfx.go();
+    const btn = document.getElementById("nextBtn");
+    btn.onclick = () => { btn.disabled = true; this.start(); };
+    this.autoNext("wboard", 25);
+  };
+  // Host: pemain yang masuk saat lobby/boarding ikut melihat cara main
+  const onMsg0 = Host.onMsg;
+  Host.onMsg = function (conn, msg) {
+    const r = onMsg0.apply(this, arguments);
+    if (msg && msg.t === "join" && this.mode === "writer" && (this.phase === "lobby" || this.phase === "wboard")) {
+      const p = [...this.players.values()].find((x) => x.conn === conn);
+      if (p) this.send(p, { t: "wboard", go: this.phase === "wboard" ? 1 : 0 });
+    }
+    return r;
+  };
+  const lobby0 = Host.lobby;
+  Host.lobby = function () { this.wBoarding = false; return lobby0.apply(this, arguments); };
+
+  // HP: overlay cara main
+  const wbClose = () => { const v = document.getElementById("wbView"); if (v) v.remove(); };
+  const pMsg0 = Player.mOnMsg;
+  Player.mOnMsg = function (m) {
+    if (m && m.t === "wboard") {
+      wbClose();
+      document.body.insertAdjacentHTML("beforeend", `<div class="st-view" id="wbView"><div class="st-card">
+        <div class="st-head"><b>📖 Cara main Duel Penulis</b><button class="st-x" id="wbX" aria-label="Tutup">✕</button></div>
+        ${boardHtml()}
+        <p class="foot" style="text-align:center;margin:0">${m.go ? "Game segera dimulai — baca dulu ya! 👀" : "Tunggu host memulai game."}</p>
+        <button class="btn green" id="wbOk">Siap! ✓</button></div></div>`);
+      document.getElementById("wbX").onclick = document.getElementById("wbOk").onclick = () => { Sfx.tick(); wbClose(); };
+      if (m.go) Sfx.go();
+      return true;
+    }
+    if (m && ["session", "question", "end", "getready"].includes(m.t) && !(m.t === "getready" && m.mode)) wbClose();
+    return pMsg0 ? pMsg0.call(this, m) : false;
+  };
 })();
