@@ -85,6 +85,14 @@ Pilihan **🧠 PT Cerebrum Edukanesia Nusantara** (`questions-corp.js`, 80 soal)
 🏢 Profil & Sejarah · 🎯 Visi, Misi & Goals · 💎 Core Values IMPACT · 📱 Produk & 14 Aplikasi · 🤝 Budaya & Karier,
 masing-masing 4 level (Easy, Normal, Hard, Master). Cara pilih topik & level sama dengan SEO Mastery.
 
+## Soal Product Knowledge 15 Aplikasi
+Pilihan **📦 Product Knowledge 15 Aplikasi** (`questions-pk15.js`, 296 soal) dibangun dari Product Knowledge Center + data produk:
+1 topik per aplikasi (JadiASN, JadiPPPK, JadiPPG, JadiPrajurit, JadiPolisi, JadiSekdin, JadiBUMN, JagoTPA, JadiBeasiswa, Cerebrum,
+JadiPCPM, TOEFL Academy, JadiOJK, PsikotesKerja.id, JagoUKP) + ✨ Fitur Bersama, masing-masing level Easy–Master
+(fokus aplikasi, tes & penyelenggara, jumlah pengguna/soal, tahapan seleksi, fitur & manfaat).
+Poka-yoke generator: tepat 15 aplikasi, 4 opsi unik ≤140 karakter, pembahasan wajib, soal duplikat dibuang,
+angka pengecoh tidak boleh setara (mis. "5 tahun" vs "5+ tahun"), jawaban benar = opsi terpanjang hanya ±19%.
+
 ## Soal per aplikasi
 Setelah memilih **Quiz Interaktif** atau **Balapan Peta**, host memilih sumber soal: **soal bawaan** atau salah satu aplikasi
 (Cerebrum, JadiASN, JadiPPPK, JadiBUMN, JadiSekdin, JadiOJK, JadiPCPM, JadiPrajurit, JagoTPA, TOEFL Academy, JagoUKP, JadiPPG, Psikotes Kerja),

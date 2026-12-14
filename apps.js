@@ -21,13 +21,14 @@
   }));
   const loadSeo = () => loadPro("questions-seo.js?v=2", "SEO_BANK");
   const loadCorp = () => loadPro("questions-corp.js?v=2", "CORP_BANK");
+  const loadPk15 = () => loadPro("questions-pk15.js?v=1", "PK15_BANK");
   const LV_MULT = { easy: 1, normal: 1.25, hard: 1.5, master: 2 };
 
   // Langkah: pilih aplikasi → pilih jenis soal → lanjut
   Host.pickSource = async function (modeLabel, onDone, onBack) {
     render(`<div class="center"><div class="spinner"></div><p>Memuat bank soal…</p></div>`);
-    let bank, seo = null, corp = null;
-    try { [bank, seo, corp] = await Promise.all([loadBank(), loadSeo().catch(() => null), loadCorp().catch(() => null)]); } catch { toast("Bank soal aplikasi gagal dimuat — memakai soal bawaan."); this.src = null; return onDone(); }
+    let bank, seo = null, corp = null, pk15 = null;
+    try { [bank, seo, corp, pk15] = await Promise.all([loadBank(), loadSeo().catch(() => null), loadCorp().catch(() => null), loadPk15().catch(() => null)]); } catch { toast("Bank soal aplikasi gagal dimuat — memakai soal bawaan."); this.src = null; return onDone(); }
     const seoN = seo ? seo.q.length : 0;
     const apps = bank.apps.filter((a) => a.types.length);
     render(`
@@ -37,6 +38,7 @@
         <div class="appgrid">
           <button class="appcard seo-pro" data-s="seo-pro"><span class="app-logo def">🔎</span><b>SEO Mastery</b><small>${seoN} soal · ${seo ? seo.topics.length : 0} topik SEO · level Easy, Normal, Hard, Master</small></button>
           <button class="appcard seo-pro corp-pro" data-s="corp-pro"><span class="app-logo def">🧠</span><b>PT Cerebrum Edukanesia Nusantara</b><small>${corp ? corp.q.length : 0} soal · profil, visi-misi, IMPACT, 14 aplikasi, budaya · Easy–Master</small></button>
+          <button class="appcard seo-pro corp-pro" data-s="pk15-pro"><span class="app-logo def">📦</span><b>Product Knowledge 15 Aplikasi</b><small>${pk15 ? pk15.q.length : 0} soal · ${pk15 ? pk15.topics.length - 1 : 0} aplikasi + fitur bersama · Easy–Master</small></button>
           <button class="appcard def" data-s=""><span class="app-logo def">⭐</span><b>Soal bawaan</b><small>Product Knowledge, UTBK, CPNS, SEO${modeLabel.includes("Peta") ? " + HOTS dengan clue" : ""}</small></button>
           ${apps.map((a) => `<button class="appcard" data-s="${a.slug}"><img class="app-logo" src="${a.logo}" alt="" loading="lazy"><b>${esc(a.nama)}</b><small>${a.types.reduce((n, t) => n + t.n, 0)} soal · ${a.types.map((t) => esc(t.nama)).join(", ")}</small></button>`).join("")}
         </div>
@@ -46,6 +48,7 @@
       Sfx.tick();
       if (!b.dataset.s) { this.src = null; return onDone(); }
       if (b.dataset.s === "corp-pro") { if (!corp) { toast("Soal Cerebrum Corp gagal dimuat, coba lagi."); return; } return this.pickSeo(corp, modeLabel, onDone, () => this.pickSource(modeLabel, onDone, onBack)); }
+      if (b.dataset.s === "pk15-pro") { if (!pk15) { toast("Soal Product Knowledge gagal dimuat, coba lagi."); return; } return this.pickSeo(pk15, modeLabel, onDone, () => this.pickSource(modeLabel, onDone, onBack)); }
       if (b.dataset.s === "seo-pro") { if (!seo) { toast("Soal SEO gagal dimuat, coba lagi."); return; } return this.pickSeo(seo, modeLabel, onDone, () => this.pickSource(modeLabel, onDone, onBack)); }
       this.pickTypes(apps.find((a) => a.slug === b.dataset.s), modeLabel, onDone, () => this.pickSource(modeLabel, onDone, onBack));
     });
@@ -87,7 +90,7 @@
 
   // SEO Mastery: pilih topik (boleh dikombinasikan) + level kesulitan
   Host.pickSeo = function (seo, modeLabel, onDone, onBack) {
-    const B = seo.id === "corp" ? { name: "PT Cerebrum Edukanesia Nusantara", short: "Cerebrum Corp", tag: "Cerebrum" } : { name: "SEO Mastery", short: "SEO", tag: "SEO" };
+    const B = seo.id === "corp" ? { name: "PT Cerebrum Edukanesia Nusantara", short: "Cerebrum Corp", tag: "Cerebrum" } : seo.id === "pk15" ? { name: "Product Knowledge 15 Aplikasi", short: "Product Knowledge", tag: "PK" } : { name: "SEO Mastery", short: "SEO", tag: "SEO" };
     const onT = new Set(seo.topics.map((t) => t.k)), onL = new Set(seo.levels.map((l) => l.k));
     const pool = () => seo.q.filter((q) => onT.has(q.cat) && onL.has(q.lv));
     const isQuiz = modeLabel.includes("Quiz");
