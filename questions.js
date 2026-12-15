@@ -791,3 +791,10 @@ window.QUESTIONS = [
     e: "Kode 404 berarti halaman tidak ditemukan. Halaman yang dipindah sebaiknya di-redirect 301 agar tidak 404."
   }
 ];
+/* Product Knowledge: JagoUKP (sumber jagoukp.id, Des 2026) */
+window.QUESTIONS.push({"cat":"pk","q":"JagoUKP adalah bimbel online untuk persiapan…","a":["Uji Kompetensi Perpajakan (UKP) A, B, C","Ujian Kenaikan Pangkat PNS golongan III","Seleksi CPNS Ditjen Pajak & Bea Cukai","Ujian Akuntan Publik (CPA) tingkat dasar"],"c":0,"e":"Sumber: jagoukp.id. JagoUKP adalah bimbel online persiapan Uji Kompetensi Perpajakan (UKP) tingkat A, B, dan C: materi, latihan soal, dan tryout."},
+  {"cat":"pk","q":"Kode promo yang tertera di website JagoUKP adalah…","a":["BIMBELUKP","JAGOPAJAK","UKPHEMAT","CEREBRUM15"],"c":0,"e":"Sumber: jagoukp.id. Kode promo BIMBELUKP dimasukkan di halaman pembayaran aplikasi JagoUKP agar harga paket lebih hemat."},
+  {"cat":"pk","q":"JagoUKP berada di bawah perusahaan…","a":["PT Cerebrum Edukanesia Nusantara","PT Pajak Cerdas Indonesia","BPPK Kementerian Keuangan","Ikatan Konsultan Pajak Indonesia"],"c":0,"e":"Sumber: jagoukp.id. Footer jagoukp.id: © 2026 JagoUKP, PT Cerebrum Edukanesia Nusantara."},
+  {"cat":"pk","q":"Setiap paket tryout UKP di JagoUKP berisi…","a":["100 soal dengan batas waktu","30 soal tanpa batas waktu","50 soal esai","200 soal per tingkat"],"c":0,"e":"Sumber: jagoukp.id. Tiap paket tryout berisi 100 soal dengan batas waktu agar terbiasa dengan sistem ujian sebelum hari H."},
+  {"cat":"pk","q":"Peserta yang lulus UKP memperoleh…","a":["Surat Keterangan Kompetensi (SKK)","Izin praktik konsultan pajak resmi","NPWP khusus untuk konsultan","Ijazah D3 Perpajakan dari BPPK"],"c":0,"e":"Sumber: jagoukp.id. Peserta yang lulus memperoleh Surat Keterangan Kompetensi (SKK) sesuai tingkat ujiannya."},
+  {"cat":"pk","q":"Apakah JagoUKP penyelenggara ujian UKP?","a":["Bukan, JagoUKP layanan bimbel","Ya, bersama BPPK Kementerian Keuangan","Ya, khusus untuk tingkat A saja","Ya, sekaligus menerbitkan SKK"],"c":0,"e":"Sumber: jagoukp.id. JagoUKP adalah layanan bimbingan belajar; ujian & sertifikat mengikuti ketentuan penyelenggara resmi."});

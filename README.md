@@ -35,6 +35,11 @@ Saat klik **Jadi Host**, pilih salah satu:
   - 🧠 Soal muncul terus di HP sambil lari: benar = +1 ⚡ energi (maks 3) & +50, salah = 🐌 melambat 2,5 detik, benar 3× beruntun = 🛡️ perisai 3 detik.
   - ⚡ Tombol LARI = ngebut 1,5 detik. Poin: pelari +10/detik, menangkap +150, ⭐ di lapangan +40. Durasi 60–180 detik, minimal 2 pemain.
   - Host = wasit (posisi dihitung di host, dikirim 5×/detik); input HP hanya dikirim saat arah berubah. Pemain telat/kembali langsung masuk sebagai pelari.
+- **⚽ Piala Duo** (turnamen gugur, `duo.js`) — tim **2 orang diacak** otomatis (jumlah ganjil → 1 tim bertiga), tiap tim dapat bendera negara.
+  - Bagan dua sisi ala turnamen: babak 16 besar → perempat final → semifinal → **final** di tengah + **perebutan juara 3**. Jumlah tim bukan pangkat 2 → ada *bye* (lolos otomatis).
+  - Tiap babak 3/5/7 soal (10–20 detik). Poin pemain 100 + bonus cepat ≤50; poin tim = rata-rata anggota ×2. Seri → jumlah benar → lebih cepat → 🎲 adu penalti.
+  - Tim kalah **tereliminasi**: anggotanya jadi penonton (tidak bisa menjawab) tapi tetap melihat bagan. Akhir: podium 🥇🥈🥉 + ⭐ pemain terbaik. Minimal 4 pemain.
+  - Poka-yoke: tiap tombol/auto-lanjut hanya berlaku di fasenya (klik ganda tidak melompati soal), jawaban penonton ditolak host.
 - **📚 Fitur belajar** (`study.js`, berlaku di semua mode):
   - 📥 **Rangkuman akhir** — setelah game selesai, HP peserta mendapat tombol *Lihat & unduh rangkuman*: semua soal yang keluar,
     jawaban benar, pembahasan, dan jawaban peserta sendiri (✅/❌). Host mendapat rangkuman + % peserta yang benar per soal.
@@ -96,10 +101,11 @@ Pilihan **🧠 PT Cerebrum Edukanesia Nusantara** (`questions-corp.js`, 80 soal)
 masing-masing 4 level (Easy, Normal, Hard, Master). Cara pilih topik & level sama dengan SEO Mastery.
 
 ## Soal Product Knowledge 15 Aplikasi
-Pilihan **📦 Product Knowledge 15 Aplikasi** (`questions-pk15.js`, 296 soal) dibangun dari Product Knowledge Center + data produk:
+Pilihan **📦 Product Knowledge 15 Aplikasi** (`questions-pk15.js`, 321 soal) dibangun dari Product Knowledge Center + data produk:
 1 topik per aplikasi (JadiASN, JadiPPPK, JadiPPG, JadiPrajurit, JadiPolisi, JadiSekdin, JadiBUMN, JagoTPA, JadiBeasiswa, Cerebrum,
 JadiPCPM, TOEFL Academy, JadiOJK, PsikotesKerja.id, JagoUKP) + ✨ Fitur Bersama, masing-masing level Easy–Master
 (fokus aplikasi, tes & penyelenggara, jumlah pengguna/soal, tahapan seleksi, fitur & manfaat).
+**JagoUKP** diperbarui dari jagoukp.id (+25 soal: UKP PMK 55/2026 & BPPK, tingkat A/B/C, CAT online + proctoring, passing grade 60, paket tryout/latihan, cara beli); juga +25 di jenis 📦 Product Knowledge JagoUKP dan +6 di soal bawaan.
 Poka-yoke generator: tepat 15 aplikasi, 4 opsi unik ≤140 karakter, pembahasan wajib, soal duplikat dibuang,
 angka pengecoh tidak boleh setara (mis. "5 tahun" vs "5+ tahun"), jawaban benar = opsi terpanjang hanya ±19%.
 

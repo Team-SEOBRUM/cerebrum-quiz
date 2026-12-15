@@ -14,7 +14,7 @@
   const okItem = (it) => it && typeof it.q === "string" && Array.isArray(it.a) && it.a.length >= 2 && Number.isInteger(it.c) && it.c >= 0 && it.c < it.a.length;
   const L = "ABCD";
   const stamp = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-  const modeName = (m) => ({ chase: "Kejar-Kejaran", dalgona: "Tantangan Dalgona", squad: "Tim Squad", map: "Balapan Peta", writer: "Duel Penulis", seo: "SEO Squad" })[m] || "Quiz Interaktif";
+  const modeName = (m) => ({ chase: "Kejar-Kejaran", duo: "Piala Duo", dalgona: "Tantangan Dalgona", squad: "Tim Squad", map: "Balapan Peta", writer: "Duel Penulis", seo: "SEO Squad" })[m] || "Quiz Interaktif";
 
   // ---------- File unduhan (HTML siap cetak / simpan PDF) ----------
   function docHtml({ title, sub, note, items, mine, keyAtEnd }) {

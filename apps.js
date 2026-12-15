@@ -10,7 +10,7 @@
 
   let loading = null;
   const loadBank = () => window.APP_BANK ? Promise.resolve(window.APP_BANK) : (loading = loading || new Promise((res, rej) => {
-    const s = document.createElement("script"); s.src = "questions-apps.js?v=2"; s.onload = () => res(window.APP_BANK); s.onerror = () => { loading = null; rej(new Error("gagal memuat")); };
+    const s = document.createElement("script"); s.src = "questions-apps.js?v=3"; s.onload = () => res(window.APP_BANK); s.onerror = () => { loading = null; rej(new Error("gagal memuat")); };
     document.head.appendChild(s);
   }));
 
@@ -21,7 +21,7 @@
   }));
   const loadSeo = () => loadPro("questions-seo.js?v=2", "SEO_BANK");
   const loadCorp = () => loadPro("questions-corp.js?v=2", "CORP_BANK");
-  const loadPk15 = () => loadPro("questions-pk15.js?v=1", "PK15_BANK");
+  const loadPk15 = () => loadPro("questions-pk15.js?v=2", "PK15_BANK");
   const LV_MULT = { easy: 1, normal: 1.25, hard: 1.5, master: 2 };
 
   // Langkah: pilih aplikasi → pilih jenis soal → lanjut
