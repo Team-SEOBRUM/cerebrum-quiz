@@ -42,7 +42,10 @@ Saat klik **Jadi Host**, pilih salah satu:
   3× benar beruntun = 🔥 nitro (+1), salah = 🛠️ mesin mogok 2 detik. Lintasan 10–30 langkah, batas 2–5 menit; setelah juara 1 finis sisa waktu maks 30 detik.
   Anti curang: host menghitung posisi/poin, jawaban <0,8 detik ditolak, 1 jawaban per soal, banjir pesan dibatasi. Bisa puluhan pemain (lajur menyesuaikan).
 - **✍️ Studio Artikel** (`artikel.js`, `artikel-cases.js`) — studi kasus penulisan dari **15 platform** (30 topik): peserta menulis **judul SEO, meta description,
-  sub bab (H2), atau alt text gambar**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi, 1–3 menit.
+  sub bab (H2), alt text gambar, atau paragraf pembuka 4 kalimat**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi,
+  dan tempo (⚡ cepat / ⏱️ normal / 🐢 santai). Waktu per tugas sesuai tingkat kesulitan (normal: judul 45 dtk, meta 60, sub bab 60, alt 60, paragraf 120).
+  Waktu habis → tulisan yang sudah diketik **terkirim otomatis** (pop up di HP). Klasemen sementara tampil di HP setelah tiap pembahasan.
+  Onboarding "Cara jawab" muncul di kisi-kisi ruang tunggu dan di layar pembuka sebelum sesi 1.
   Skor 0–100 **dinilai otomatis** dengan rubrik (panjang, keyword utama & turunan, CTA, angka/kata kuat, struktur, pertanyaan H2, objek gambar).
   Tiap sesi ada **pembahasan**: rincian skor + tips, contoh jawaban ideal (skor 90–100), 3 jawaban terbaik, dan kriteria yang paling sering terlewat.
   Anti curang: 1 kiriman per sesi, jawaban kembar dengan peserta lain ×0,5, menyalin soal ×0,3, asal ketik ×0,3, keyword stuffing ×0,7.

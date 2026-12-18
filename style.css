@@ -1600,3 +1600,45 @@ body:has(.ar-phone) #kisiFab, body:has(.ar-phone) #rcFab, body:has(.rc-mini) #ki
 @media (prefers-reduced-motion: reduce) { .hm-track, .hm-hello, .center > * { animation: none !important; } .hm-modes { overflow-x: auto; } }
 .center > .logo small { font-size: max(.3em, 14px); }
 @media (max-width: 560px) { .hm-hello { margin-top: 40px; font-size: 14px; } }
+
+/* Studio Artikel: tempo, pop up waktu habis, klasemen HP */
+.ar-secs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; }
+.ar-secs span { padding: 4px 10px; border: 1px solid #0002; background: #0000000a; }
+.ar-pop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 16px; background: #000b; animation: hmIn .25s ease both; }
+.ar-pop-box { width: 100%; max-width: 420px; max-height: 85dvh; overflow: auto; background: var(--fg); color: var(--ink); padding: 22px 18px; text-align: center;
+  clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px); }
+.ar-pop-box h3 { margin: 4px 0 8px; font-family: var(--head); text-transform: uppercase; }
+.ar-pop-box p { margin: 0 0 10px; font-size: 15px; }
+.ar-pop-box .ar-txt, .ar-pop-box .ar-h2 { text-align: left; color: var(--ink); background: #0000000d; }
+.ar-pop-box .btn { width: 100%; margin-top: 8px; }
+.ar-pop-ic { font-size: 46px; animation: rcShake .5s 2; }
+.ar-lb { margin: 12px 0; padding: 12px; border: 1px solid var(--line); background: var(--bg-3); }
+.ar-lb h4 { margin: 0 0 8px; }
+.ar-lbr { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ar-lbr b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ar-lbr.me { background: color-mix(in srgb, var(--accent) 18%, transparent); outline: 1px solid var(--accent); }
+.ar-lbn { width: 26px; text-align: center; font-weight: 900; }
+.ar-lbs { font-weight: 900; min-width: 48px; text-align: right; }
+.ar-lbr i { font-style: normal; font-size: 11px; font-weight: 800; min-width: 26px; }
+.ar-lbr i.up { color: #4ade80; } .ar-lbr i.dn { color: #f87171; }
+.ar-lb small { display: block; margin-top: 8px; }
+.ar-how { text-align: left; }
+.ar-how-h { font-size: 16px; margin: 4px 0 8px; }
+.ar-how-steps { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
+.ar-how-steps li { display: flex; gap: 10px; align-items: flex-start; }
+.ar-how-steps span { flex: none; width: 24px; height: 24px; display: grid; place-items: center; font-weight: 900; background: var(--accent); color: var(--ink); }
+.ar-how-steps small { display: block; opacity: .8; }
+.ar-how-t { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.ar-how-t th, .ar-how-t td { border: 1px solid #8884; padding: 6px; vertical-align: top; text-align: left; }
+.ar-how-t td:first-child { white-space: nowrap; font-weight: 700; }
+.ar-how-t i { opacity: .75; }
+.ar-how-warn { font-size: 13px; padding: 8px 10px; background: #f8717122; border-left: 3px solid #f87171; }
+.ar-how-card { max-width: 900px; width: 100%; }
+@media (max-width: 560px) { .ar-how-t td:nth-child(2) { white-space: nowrap; } .ar-how-t { font-size: 12px; } }
+@media (max-width: 560px) {
+  .ar-how-t thead { display: none; }
+  .ar-how-t, .ar-how-t tbody, .ar-how-t tr, .ar-how-t td { display: block; width: 100%; }
+  .ar-how-t tr { border: 1px solid #8884; margin-bottom: 6px; padding: 6px 8px; }
+  .ar-how-t td { border: 0; padding: 1px 0; }
+  .ar-how-t td:nth-child(2) { font-weight: 700; color: var(--accent); }
+}

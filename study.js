@@ -114,6 +114,7 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
     ov.innerHTML = `<div class="st-card"><div class="st-head"><b>📝 ${esc(bp.title)}</b><button class="st-x" aria-label="Tutup">✕</button></div>
       ${bp.note ? `<div class="st-note">📌 ${esc(bp.note)}</div>` : ""}
       <p class="st-tip">Ini <b>arah soal</b> quiz nanti: topik, porsinya, dan pokok bahasan yang perlu kamu pelajari.</p>
+      ${(window.CQ_KISI_EXTRA && window.CQ_KISI_EXTRA(bp)) || ""}
       ${bpHtml(bp)}<button class="btn green" id="kbOk">Siap belajar! ✓</button></div>`;
     document.body.appendChild(ov);
     const close = () => ov.remove();
@@ -231,7 +232,7 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
     const bp = this.kisiBuild();
     if (!bp) { this.kisi = null; return; }
     if (this.kisi && this.kisi.sig === bp.sig) return;
-    this.kisi = { ...bp, id: Date.now().toString(36), auto: true, note: "Pelajari materi ini dulu sebelum quiz dimulai! 💪" };
+    this.kisi = { ...bp, id: Date.now().toString(36), auto: true, note: bp.note || "Pelajari materi ini dulu sebelum quiz dimulai! 💪" };
     this.onlinePlayers().forEach((p) => this.kisiSend(p));
   };
   Host.kisiSend = function (p) {
