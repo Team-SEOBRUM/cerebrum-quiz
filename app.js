@@ -493,13 +493,16 @@
   // =========================================================
   //  HOME
   // =========================================================
+  const HOME_MODES = ["🧠 Quiz Interaktif", "🏎️ Balap Kilat", "🏃 Kejar-Kejaran", "🏆 Piala Duo", "✍️ Studio Artikel", "⚔️ Duel Penulis", "🍪 Tantangan Dalgona", "🗺️ Balapan Peta", "🪢 Tarik Tambang", "🔎 SEO Squad"];
+  function greet() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
   function home(prefillPin = "") {
     Music.stop(); document.getElementById("lbFab")?.remove();
     render(`
       <div class="center">
+        <div class="hm-hello">${greet()} 👋 <b>Selamat datang!</b></div>
         <img class="brand" src="assets/seobrum-logo.png" alt="SEOBRUM" />
-        <div class="kicker">Product Knowledge Battle</div>
-        <h1 class="logo">Quiz Team <span class="hl">SEOBRUM</span><small>Seberapa jago kamu? Ayo buktikan!</small></h1>
+        <div class="kicker">Arena Quiz &amp; Game Interaktif</div>
+        <h1 class="logo">Quiz Team <span class="hl">SEOBRUM</span><small>Belajar jadi seru — main bareng, adu cepat, adu pintar. Siap jadi juara?</small></h1>
         <form class="card" id="pinForm" autocomplete="off">
           <b>Masukkan PIN room</b>
           <input class="input" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="000000" value="${esc(prefillPin)}" aria-label="PIN room" />
@@ -509,7 +512,13 @@
           <button class="btn white" id="hostBtn">Jadi Host</button>
           <button class="btn outline" id="soloBtn">Main Solo</button>
         </div>
-        <p class="foot">Host buka game di layar besar, pemain masukkan PIN di HP masing-masing. Materi soal dari Product Knowledge Center — Team SEOBRUM.</p>
+        <div class="hm-modes" aria-label="Pilihan mode permainan"><div class="hm-track">${[0, 1].map((k) => HOME_MODES.map((m) => `<span${k ? ' aria-hidden="true"' : ""}>${m}</span>`).join("")).join("")}</div></div>
+        <ol class="hm-steps">
+          <li><i>1</i><span><b>Host</b> buka room di layar besar</span></li>
+          <li><i>2</i><span><b>Pemain</b> masukkan PIN di HP</span></li>
+          <li><i>3</i><span><b>Main</b>, kumpulkan poin, rebut podium!</span></li>
+        </ol>
+        <p class="foot">Quiz, game, dan studi kasus untuk belajar bareng — dibuat oleh Team SEOBRUM.</p>
       </div>`);
     const inp = document.getElementById("pinInput");
     inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 6); });
@@ -2015,7 +2024,7 @@
     },
     finish() {
       const pct = this.right / this.deck.length;
-      const [emoji, msg] = pct === 1 ? ["👑", "Sempurna! Kamu master Cerebrum!"] : pct >= .7 ? ["🎉", "Keren! Kamu paham banget soal Cerebrum."] : pct >= .4 ? ["💪", "Lumayan! Yuk main lagi biar makin paham."] : ["📚", "Belajar lagi yuk di Product Knowledge Center!"];
+      const [emoji, msg] = pct === 1 ? ["👑", "Sempurna! Kamu master Cerebrum!"] : pct >= .7 ? ["🎉", "Keren! Kamu paham banget soal Cerebrum."] : pct >= .4 ? ["💪", "Lumayan! Yuk main lagi biar makin paham."] : ["📚", "Belajar lagi yuk, lalu coba sekali lagi!"];
       render(`
         <div class="center">
           <div class="big-emoji">${emoji}</div>

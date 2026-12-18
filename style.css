@@ -1574,3 +1574,29 @@ body.hosting .mcb { font-size: 17px; }
 @media (max-width: 900px) { .ar-cols { grid-template-columns: 1fr; } }
 body:has(.ar-phone) #kisiFab, body:has(.ar-phone) #rcFab, body:has(.rc-mini) #kisiFab, body:has(.rc-mini) #rcFab { display: none; }
 .ar-host, .ar-rev { padding-top: 88px; }
+
+/* ---------- Beranda: sambutan ---------- */
+.hm-hello {
+  font-size: 15px; color: var(--muted); padding: 7px 16px; border: 1px solid var(--line); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); animation: hmIn .6s ease both;
+}
+.hm-hello b { color: var(--fg); }
+.center > .brand { animation: hmIn .6s .08s ease both; }
+.center > .kicker { animation: hmIn .6s .14s ease both; }
+.center > .logo { animation: hmIn .6s .2s ease both; }
+.center > .logo small { max-width: 520px; margin-left: auto; margin-right: auto; line-height: 1.4; }
+@keyframes hmIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.hm-modes { width: 100%; max-width: 640px; overflow: hidden; margin-top: 6px;
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.hm-track { display: flex; gap: 10px; width: max-content; animation: hmScroll 32s linear infinite; }
+.hm-modes:hover .hm-track { animation-play-state: paused; }
+.hm-track span { white-space: nowrap; font-size: 14px; font-weight: 700; padding: 8px 14px; border: 1px solid var(--line); background: var(--bg-3); }
+@keyframes hmScroll { to { transform: translateX(calc(-50% - 5px)); } }
+.hm-steps { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; max-width: 640px; }
+.hm-steps li { display: flex; align-items: center; gap: 10px; text-align: left; font-size: 13.5px; color: var(--muted); padding: 10px 12px; border: 1px solid var(--line); }
+.hm-steps b { color: var(--fg); }
+.hm-steps i { font-style: normal; flex: none; width: 28px; height: 28px; display: grid; place-items: center; font-weight: 900; background: var(--accent); color: var(--ink); }
+@media (max-width: 560px) { .hm-steps { grid-template-columns: 1fr; max-width: 380px; } }
+@media (prefers-reduced-motion: reduce) { .hm-track, .hm-hello, .center > * { animation: none !important; } .hm-modes { overflow-x: auto; } }
+.center > .logo small { font-size: max(.3em, 14px); }
+@media (max-width: 560px) { .hm-hello { margin-top: 40px; font-size: 14px; } }
