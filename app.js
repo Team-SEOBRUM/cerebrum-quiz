@@ -698,6 +698,8 @@
         if (this.phase === "lobby") { Sfx.join(); this.drawPlayers(); }
         else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.mode === "duo" && this.pdQuestionMsg ? this.pdQuestionMsg(p) : this.mode === "squad" ? this.sqQuestionMsg(p) : this.mode === "dalgona" ? this.dgQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         else if (this.mode === "chase" && this.csRoster && this.csJoin && ["intro", "countdown", "chase"].includes(this.phase)) this.csJoin(p);
+        else if (this.mode === "artikel" && this.arRounds && this.arJoin) this.arJoin(p);
+        else if (this.mode === "race" && this.bkRoster && this.bkJoin && ["intro", "countdown", "race"].includes(this.phase)) this.bkJoin(p);
         return;
       }
       if (msg.t === "avatar") {
@@ -707,6 +709,8 @@
         if (this.phase === "lobby") this.drawPlayers(); else this.drawAnswered();
         return;
       }
+      if (msg.t === "asub") { if (this.arMsg) this.arMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
+      if (msg.t === "rans") { if (this.bkMsg) this.bkMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "cin" || msg.t === "cdash" || msg.t === "cans") { if (this.csMsg) this.csMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "sqteam") { if (this.sqTeamMsg) this.sqTeamMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "mchat") {
@@ -760,7 +764,7 @@
         ${Room.html("host")}
         <div class="rlog host" id="rlog"></div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "duo" ? `⚽ Piala Duo · tim 2 orang diacak · ${this.pdPer} soal per babak · ${this.time} detik/soal · minimal 4 pemain` : this.mode === "chase" ? `🏃 Kejar-Kejaran · ${this.csDur} detik · minimal 2 pemain` : this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "artikel" ? `✍️ Studio Artikel · ${this.arN} sesi · ${this.time} detik/sesi · ${this.arApp === "acak" ? "🎲 platform acak" : "platform " + this.arApp} · ${this.arTask === "campur" ? "tugas bergiliran" : "tugas " + this.arTask}` : this.mode === "duo" ? `⚽ Piala Duo · tim 2 orang diacak · ${this.pdPer} soal per babak · ${this.time} detik/soal · minimal 4 pemain` : this.mode === "race" ? `🏎️ Balap Kilat · ${this.bkTarget} langkah · ${this.bkDur / 60} menit · tanpa menunggu · minimal 2 pemain` : this.mode === "chase" ? `🏃 Kejar-Kejaran · ${this.csDur} detik · minimal 2 pemain` : this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       if (this._auto) { clearInterval(this._auto.id); this._auto = null; }
@@ -886,6 +890,8 @@
       if (this.mode === "squad" && this.sqStart) return this.sqStart();
       if (this.mode === "dalgona" && this.dgStart) return this.dgStart();
       if (this.mode === "chase" && this.csStart) return this.csStart();
+      if (this.mode === "race" && this.bkStart) return this.bkStart();
+      if (this.mode === "artikel" && this.arStart) return this.arStart();
       if (this.mode === "duo" && this.pdStart) return this.pdStart();
       Music.stop();
       this.deck = safeDeck(buildSessionDeck(this.perSess), "kuis");

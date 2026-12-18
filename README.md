@@ -35,6 +35,17 @@ Saat klik **Jadi Host**, pilih salah satu:
   - 🧠 Soal muncul terus di HP sambil lari: benar = +1 ⚡ energi (maks 3) & +50, salah = 🐌 melambat 2,5 detik, benar 3× beruntun = 🛡️ perisai 3 detik.
   - ⚡ Tombol LARI = ngebut 1,5 detik. Poin: pelari +10/detik, menangkap +150, ⭐ di lapangan +40. Durasi 60–180 detik, minimal 2 pemain.
   - Host = wasit (posisi dihitung di host, dikirim 5×/detik); input HP hanya dikirim saat arah berubah. Pemain telat/kembali langsung masuk sebagai pelari.
+  - ⚖️ Fair play: tidak bisa tangkap balik 8 detik, menangkap orang yang sama lagi <30 detik = 0 poin (anti titip tangkap), diam 6 detik = 💤 poin bertahan berhenti,
+    pemburu dapat +3/detik saat mengejar & makin cepat 🔥 (maks +35%) bila lama tak menangkap, jawaban <1,2 detik ditolak, pesan gerak dibatasi 15/detik.
+    Banyak pemain: bintang ⭐ bertambah (maks 8), ikon mengecil otomatis, spawn menjauhi pemain lain, posisi "KAMU" tetap benar walau nama kembar.
+- **🏎️ Balap Kilat** (`race.js`) — **tanpa menunggu**: tiap pemain dapat aliran soal sendiri. Benar = mobil maju 1 langkah & soal berikutnya langsung muncul,
+  3× benar beruntun = 🔥 nitro (+1), salah = 🛠️ mesin mogok 2 detik. Lintasan 10–30 langkah, batas 2–5 menit; setelah juara 1 finis sisa waktu maks 30 detik.
+  Anti curang: host menghitung posisi/poin, jawaban <0,8 detik ditolak, 1 jawaban per soal, banjir pesan dibatasi. Bisa puluhan pemain (lajur menyesuaikan).
+- **✍️ Studio Artikel** (`artikel.js`, `artikel-cases.js`) — studi kasus penulisan dari **15 platform** (30 topik): peserta menulis **judul SEO, meta description,
+  sub bab (H2), atau alt text gambar**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi, 1–3 menit.
+  Skor 0–100 **dinilai otomatis** dengan rubrik (panjang, keyword utama & turunan, CTA, angka/kata kuat, struktur, pertanyaan H2, objek gambar).
+  Tiap sesi ada **pembahasan**: rincian skor + tips, contoh jawaban ideal (skor 90–100), 3 jawaban terbaik, dan kriteria yang paling sering terlewat.
+  Anti curang: 1 kiriman per sesi, jawaban kembar dengan peserta lain ×0,5, menyalin soal ×0,3, asal ketik ×0,3, keyword stuffing ×0,7.
 - **⚽ Piala Duo** (turnamen gugur, `duo.js`) — tim **2 orang diacak** otomatis (jumlah ganjil → 1 tim bertiga), tiap tim dapat bendera negara.
   - Bagan dua sisi ala turnamen: babak 16 besar → perempat final → semifinal → **final** di tengah + **perebutan juara 3**. Jumlah tim bukan pangkat 2 → ada *bye* (lolos otomatis).
   - Tiap babak 3/5/7 soal (10–20 detik). Poin pemain 100 + bonus cepat ≤50; poin tim = rata-rata anggota ×2. Seri → jumlah benar → lebih cepat → 🎲 adu penalti.

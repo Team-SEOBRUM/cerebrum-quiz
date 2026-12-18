@@ -13,14 +13,23 @@
   const W = 100, H = 62, R = 2.6, TAGD = 5.2;
   const SP_R = 16, SP_H = 17.5, DASH_X = 1.9, SLOW_X = 0.55;
   const DASH_MS = 1500, SLOW_MS = 2500, SHIELD_MS = 3000, STUN_MS = 2000, GRACE_MS = 2500;
-  const SURV = 10, TAG = 150, COIN = 40, Q_OK = 50, MAX_E = 3, N_COIN = 3;
+  const SURV = 10, TAG = 150, COIN = 40, Q_OK = 50, MAX_E = 3, N_COIN = 3, MAX_COIN = 8;
+  // Fair play / anti-curang
+  const NO_TAGBACK_MS = 8000;   // yang baru tertangkap tidak boleh langsung menangkap balik penangkapnya
+  const REPEAT_MS = 30000;      // menangkap orang yang sama lagi dalam 30 detik = tanpa poin (anti "titip tangkap")
+  const HUNT_PTS = 3;           // pemburu yang aktif mengejar tetap dapat poin/detik
+  const AFK_MS = 6000;          // tidak bergerak 6 detik = tidak dapat poin bertahan
+  const RAGE_AFTER = 8000, RAGE_MAX = 0.35; // pemburu yang lama tidak menangkap makin cepat (maks +35%)
+  const READ_MS = 1200;         // jawaban sebelum 1,2 detik setelah soal muncul ditolak (anti tebak asal)
+  const IN_RATE = 15;           // maks pesan gerak per detik per pemain
+  const nCoins = (n) => clamp(3 + Math.floor(n / 6), N_COIN, MAX_COIN);
   const OBS = [
     { x: 28, y: 18, r: 5.5, e: "🌳" }, { x: 72, y: 44, r: 5.5, e: "🌳" }, { x: 50, y: 31, r: 4, e: "🪨" },
     { x: 20, y: 47, r: 3.6, e: "📦" }, { x: 80, y: 15, r: 3.6, e: "📦" },
   ];
-  const F = { H: 1, DASH: 2, SLOW: 4, SHIELD: 8, STUN: 16, OFF: 32 };
-  const paused = () => !!document.getElementById("dcWait");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const F = { H: 1, DASH: 2, SLOW: 4, SHIELD: 8, STUN: 16, OFF: 32, AFK: 64, RAGE: 128 };
+  const paused = () => !!document.getElementById("dcWait");
   const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
   const rulesHtml = () => `<ul class="rules cs-rules">
@@ -29,6 +38,7 @@
     <li>🧠 Jawab soal di HP sambil lari: <b>benar</b> = +1 ⚡ energi (maks ${MAX_E}) & +${Q_OK} poin, <b>salah</b> = 🐌 melambat ${SLOW_MS / 1000} detik. Benar 3× beruntun = 🛡️ perisai ${SHIELD_MS / 1000} detik.</li>
     <li>⚡ Tekan <b>LARI</b> = ngebut ${DASH_MS / 1000} detik (pakai 1 energi).</li>
     <li>💯 Pelari +${SURV} poin/detik selama bertahan · menangkap +${TAG} · ambil ⭐ +${COIN}.</li>
+    <li>⚖️ <b>Fair play:</b> tidak boleh langsung tangkap balik (${NO_TAGBACK_MS / 1000} detik) · menangkap orang yang sama lagi dalam ${REPEAT_MS / 1000} detik = 0 poin · diam ${AFK_MS / 1000} detik = poin bertahan berhenti 💤 · pemburu +${HUNT_PTS}/detik saat mengejar & makin cepat 🔥 bila lama tak menangkap · jawab terlalu cepat sebelum membaca ditolak.</li>
     <li>🏆 Poin terbanyak saat waktu habis = juara.</li>
   </ul>`;
 
@@ -38,8 +48,9 @@
   function fieldPlayers(fid, roster, meIdx = -1) {
     const f = document.getElementById(fid); if (!f) return;
     f.querySelectorAll(".cs-p,.cs-coin").forEach((e) => e.remove());
+    f.classList.toggle("crowd", roster.length > 14); f.classList.toggle("huge", roster.length > 28);
     f.insertAdjacentHTML("beforeend", roster.map((r, i) => `<div class="cs-p${i === meIdx ? " me" : ""}" data-i="${i}" style="${pct(-20, -20)}"><div class="cs-ring"></div>${avHtml(r[1])}<span class="cs-nm">${i === meIdx ? "KAMU" : esc(r[0])}</span></div>`).join("")
-      + Array.from({ length: N_COIN }, (_, i) => `<div class="cs-coin" data-c="${i}" style="${pct(-20, -20)}">⭐</div>`).join(""));
+      + Array.from({ length: MAX_COIN }, (_, i) => `<div class="cs-coin" data-c="${i}" style="${pct(-20, -20)}">⭐</div>`).join(""));
   }
   function fieldUpdate(fid, d, coins) {
     const f = document.getElementById(fid); if (!f) return;
@@ -49,9 +60,11 @@
       el.style.left = `${(d[b] / 10 / W) * 100}%`; el.style.top = `${(d[b + 1] / 10 / H) * 100}%`;
       el.classList.toggle("h", !!(fl & F.H)); el.classList.toggle("dash", !!(fl & F.DASH)); el.classList.toggle("slow", !!(fl & F.SLOW));
       el.classList.toggle("shield", !!(fl & F.SHIELD)); el.classList.toggle("stun", !!(fl & F.STUN)); el.classList.toggle("off", !!(fl & F.OFF));
+      el.classList.toggle("afk", !!(fl & F.AFK)); el.classList.toggle("rage", !!(fl & F.RAGE));
     });
     f.querySelectorAll(".cs-coin").forEach((el) => {
-      const i = +el.dataset.c; if (!coins || i * 2 + 1 >= coins.length) return;
+      const i = +el.dataset.c; if (!coins || i * 2 + 1 >= coins.length) { el.style.display = "none"; return; }
+      el.style.display = "";
       el.style.left = `${(coins[i * 2] / 10 / W) * 100}%`; el.style.top = `${(coins[i * 2 + 1] / 10 / H) * 100}%`;
     });
   }
@@ -76,7 +89,10 @@
     }
     return best;
   }
-  const newCs = (role, pos) => ({ role, x: pos.x, y: pos.y, dx: 0, dy: 0, e: 1, dashUntil: 0, slowUntil: 0, shieldUntil: 0, stunUntil: role === "h" ? Date.now() + 1500 : 0, graceUntil: 0, tags: 0, caught: 0, coins: 0, sv: 0, ok: 0, run: 0, qi: 0, qid: 0, qLock: true });
+  const newCs = (role, pos) => ({ role, x: pos.x, y: pos.y, dx: 0, dy: 0, e: 1, dashUntil: 0, slowUntil: 0, shieldUntil: 0, stunUntil: role === "h" ? Date.now() + 1500 : 0, graceUntil: 0, tags: 0, caught: 0, coins: 0, sv: 0, ok: 0, run: 0, qi: 0, qid: 0, qLock: true,
+    moveAt: Date.now(), huntSince: Date.now(), noTag: null, victims: {}, qAt: 0, inWin: 0, inN: 0, early: 0 });
+
+  const rage = (c, now) => c.role === "h" ? clamp((now - c.huntSince - RAGE_AFTER) / 1000 * 0.02, 0, RAGE_MAX) : 0;
 
   // =========================================================
   //  HOST
@@ -119,15 +135,15 @@
     if (!this.deck.length) { toast("⚠️ Tidak ada soal valid untuk sumber ini. Pilih sumber soal lain."); return this.lobby(); }
     for (const p of this.players.values()) if (!p.online) this.players.delete(p.key);
     const ps = shuffle([...this.players.values()]), nh = clamp(Math.round(ps.length / 4), 1, ps.length - 1);
-    const hs = [];
+    const hs = [], all = [];
     ps.forEach((p, i) => {
       p.score = 0; p.streak = 0;
-      const role = i < nh ? "h" : "r", pos = spawn(role === "r" ? hs : []);
+      const role = i < nh ? "h" : "r", pos = spawn(role === "r" ? hs.concat(all) : all);
       p.cs = newCs(role, pos); p.cs.qi = Math.floor(Math.random() * this.deck.length);
-      if (role === "h") hs.push(pos);
+      if (role === "h") hs.push(pos); all.push(pos);
     });
     this.csRoster = ps.map((p) => p.key);
-    this.csCoins = Array.from({ length: N_COIN }, () => spawn());
+    this.csCoins = Array.from({ length: nCoins(ps.length) }, () => spawn());
     this.csFeed = [];
     Music.start("quiz");
     ps.forEach((p) => this.csReady(p, false));
@@ -158,7 +174,7 @@
     this.phase = "chase"; this.dcUpdate();
     const now = Date.now();
     this.csEnd = now + this.csDur * 1000;
-    for (const p of this.players.values()) if (p.cs) { if (p.cs.role === "h") p.cs.stunUntil = now + 1500; this.csAsk(p); }
+    for (const p of this.players.values()) if (p.cs) { if (p.cs.role === "h") p.cs.stunUntil = now + 1500; p.cs.moveAt = now; p.cs.huntSince = now; this.csAsk(p); }
     render(`
       <div class="cs-host">
         <div class="cs-main">${fieldHtml("csH")}</div>
@@ -191,7 +207,7 @@
     const live = this.csRoster.map((k) => this.players.get(k)).filter((p) => p && p.online && p.cs);
     for (const p of live) {
       const c = p.cs;
-      let sp = c.role === "h" ? SP_H : SP_R;
+      let sp = c.role === "h" ? SP_H * (1 + rage(c, now)) : SP_R;
       if (now < c.stunUntil) sp = 0;
       if (now < c.dashUntil) sp *= DASH_X;
       if (now < c.slowUntil) sp *= SLOW_X;
@@ -200,7 +216,9 @@
         const ddx = c.x - o.x, ddy = c.y - o.y, d = Math.hypot(ddx, ddy) || 0.01, min = o.r + R;
         if (d < min) { c.x = o.x + (ddx / d) * min; c.y = o.y + (ddy / d) * min; }
       }
-      if (c.role === "r") { c.sv += dt; p.score += SURV * dt; }
+      const active = now - c.moveAt < AFK_MS;
+      if (c.role === "r" && active) { c.sv += dt; p.score += SURV * dt; }
+      if (c.role === "h" && active && now >= c.stunUntil) p.score += HUNT_PTS * dt;
       this.csCoins.forEach((k, i) => {
         if (Math.hypot(k.x - c.x, k.y - c.y) < R + 2) {
           p.score += COIN; c.coins++; this.csCoins[i] = spawn([{ x: c.x, y: c.y }]);
@@ -211,11 +229,15 @@
     // tangkap: pemburu menyentuh pelari → peran bertukar
     for (const h of live) {
       if (h.cs.role !== "h" || now < h.cs.stunUntil) continue;
-      const r = live.find((x) => x.cs.role === "r" && now >= x.cs.graceUntil && now >= x.cs.shieldUntil && Math.hypot(x.cs.x - h.cs.x, x.cs.y - h.cs.y) < TAGD);
+      const blocked = (x) => h.cs.noTag && h.cs.noTag.key === x.key && now < h.cs.noTag.until; // anti tangkap balik
+      const r = live.find((x) => x.cs.role === "r" && now >= x.cs.graceUntil && now >= x.cs.shieldUntil && !blocked(x) && Math.hypot(x.cs.x - h.cs.x, x.cs.y - h.cs.y) < TAGD);
       if (!r) continue;
-      h.cs.role = "r"; h.cs.graceUntil = now + GRACE_MS; h.cs.tags++; h.score += TAG;
-      r.cs.role = "h"; r.cs.stunUntil = now + STUN_MS; r.cs.dashUntil = 0; r.cs.caught++;
-      this.csLog(`🎯 <b>${esc(h.name)}</b> menangkap <b>${esc(r.name)}</b>!`);
+      const repeat = now - (h.cs.victims[r.key] || -1e9) < REPEAT_MS; // anti "titip tangkap" berulang
+      h.cs.victims[r.key] = now;
+      h.cs.role = "r"; h.cs.graceUntil = now + GRACE_MS; h.cs.tags++; if (!repeat) h.score += TAG; h.cs.noTag = null; h.cs.moveAt = now;
+      r.cs.role = "h"; r.cs.stunUntil = now + STUN_MS; r.cs.dashUntil = 0; r.cs.caught++; r.cs.huntSince = now + STUN_MS;
+      r.cs.noTag = { key: h.key, until: now + NO_TAGBACK_MS };
+      this.csLog(`🎯 <b>${esc(h.name)}</b> menangkap <b>${esc(r.name)}</b>!${repeat ? " <small>(orang yang sama &lt;30 dtk: 0 poin)</small>" : ""}`);
       try { this.peer.broadcast({ t: "cev", a: h.name, b: r.name }); } catch {}
       Sfx.gong();
     }
@@ -224,7 +246,7 @@
     const runners = live.filter((p) => p.cs.role === "r");
     if (!on.length && runners.length >= 2) {
       const p = runners[Math.floor(Math.random() * runners.length)];
-      p.cs.role = "h"; p.cs.stunUntil = now + 1500;
+      p.cs.role = "h"; p.cs.stunUntil = now + 1500; p.cs.huntSince = now + 1500;
       this.csLog(`🔁 <b>${esc(p.name)}</b> menjadi Pemburu baru`);
       try { this.peer.broadcast({ t: "cev", a: "", b: p.name }); } catch {}
     }
@@ -236,7 +258,8 @@
       const p = this.players.get(k), c = p && p.cs;
       if (!c) { d.push(-200, -200, F.OFF, 0); continue; }
       const f = (c.role === "h" ? F.H : 0) | (now < c.dashUntil ? F.DASH : 0) | (now < c.slowUntil ? F.SLOW : 0)
-        | (now < c.shieldUntil || now < c.graceUntil ? F.SHIELD : 0) | (now < c.stunUntil ? F.STUN : 0) | (p.online ? 0 : F.OFF);
+        | (now < c.shieldUntil || now < c.graceUntil ? F.SHIELD : 0) | (now < c.stunUntil ? F.STUN : 0) | (p.online ? 0 : F.OFF)
+        | (now - c.moveAt >= AFK_MS ? F.AFK : 0) | (c.role === "h" && rage(c, now) > 0.05 ? F.RAGE : 0);
       d.push(Math.round(c.x * 10), Math.round(c.y * 10), f, Math.floor(p.score));
     }
     const coins = this.csCoins.flatMap((k) => [Math.round(k.x * 10), Math.round(k.y * 10)]);
@@ -265,17 +288,20 @@
     c.qLock = false;
     const q = this.deck[c.qi % this.deck.length];
     if (C.recap) C.recap.log(this, q);
-    this.send(p, { t: "cq", id: c.qid, q: q.q, a: q.a, e: c.e });
+    c.qAt = Date.now();
+    this.send(p, { t: "cq", id: c.qid, q: q.q, a: q.a, e: c.e, rd: READ_MS });
   };
 
   Host.csMsg = function (p, m) {
     if (!p || !p.cs || this.phase !== "chase") return;
     const c = p.cs, now = Date.now();
+    if (now - c.inWin > 1000) { c.inWin = now; c.inN = 0; }
+    if (++c.inN > IN_RATE) return; // banjir pesan (bot / skrip) diabaikan
     if (m.t === "cin") {
       let x = clamp(num(m.x), -1, 1), y = clamp(num(m.y), -1, 1);
       const l = Math.hypot(x, y);
       if (l < 0.2) { x = 0; y = 0; } else if (l > 1) { x /= l; y /= l; }
-      c.dx = x; c.dy = y;
+      c.dx = x; c.dy = y; if (x || y) c.moveAt = now;
     } else if (m.t === "cdash") {
       if (c.e > 0 && now >= c.dashUntil && now >= c.stunUntil) { c.e--; c.dashUntil = now + DASH_MS; this.send(p, { t: "cme", e: c.e, dash: 1 }); }
       else this.send(p, { t: "cme", e: c.e });
@@ -283,6 +309,7 @@
       if (m.id !== c.qid || c.qLock) return;
       const q = this.deck[c.qi % this.deck.length], ch = Math.floor(num(m.choice));
       if (!(ch >= 0 && ch < q.a.length)) return;
+      if (now - c.qAt < READ_MS - 150) { c.early++; this.send(p, { t: "cqe" }); return; } // terlalu cepat = belum membaca
       c.qLock = true;
       const ok = ch === q.c;
       if (C.recap) C.recap.ans(this, p, q, ch);
@@ -306,8 +333,9 @@
     if (!this.csRoster.includes(p.key)) {
       this.csRoster.push(p.key);
       const list = this.csRosterList();
+      while (this.csCoins.length < nCoins(list.length)) this.csCoins.push(spawn());
       fieldPlayers("csH", list);
-      for (const x of this.players.values()) if (x !== p && x.online) this.send(x, { t: "croster", roster: list });
+      for (const x of this.players.values()) if (x !== p && x.online) this.send(x, { t: "croster", roster: list, me: this.csRoster.indexOf(x.key) });
     }
     this.csReady(p, this.phase === "chase");
     if (this.phase === "chase") this.csAsk(p, true);
@@ -387,13 +415,19 @@
         Sfx.go(); return true;
       case "croster":
         if (this.mode !== "chase" || !this.cs) return true;
-        this.cs.roster = m.roster; this.cs.me = m.roster.findIndex((r) => r[0] === this.name);
+        this.cs.roster = m.roster; this.cs.me = Number.isInteger(m.me) ? m.me : m.roster.findIndex((r) => r[0] === this.name);
         fieldPlayers("csF", m.roster, this.cs.me); return true;
       case "cq":
         if (this.mode !== "chase" || !this.cs) return true;
         if (!document.getElementById("csF")) this.csGame();
         this.cs.e = m.e; this.csEnergy(); this.csQ(m); return true;
       case "cpos": if (this.mode === "chase") this.csPos(m); return true;
+      case "cqe": {
+        if (this.mode !== "chase") return true;
+        const box = document.getElementById("csQ"); toast("📖 Baca soalnya dulu, jangan asal tebak!");
+        if (box) { box.querySelectorAll(".ans").forEach((x) => x.classList.remove("picked", "dim")); box._reset && box._reset(); }
+        return true;
+      }
       case "cqr": if (this.mode === "chase") this.csQr(m); return true;
       case "cme":
         if (this.mode !== "chase" || !this.cs) return true;
@@ -466,9 +500,12 @@
   Player.csQ = function (m) {
     const box = document.getElementById("csQ"); if (!box) return;
     box.innerHTML = `<div class="cs-qt">${esc(m.q)}</div>${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers cs-ans" })}`;
-    let sent = false;
-    box.querySelectorAll(".ans").forEach((b) => b.onclick = () => {
-      if (sent) return; sent = true; Sfx.tick();
+    let sent = false; const openAt = Date.now() + (m.rd || 0);
+    box._reset = () => { sent = false; };
+    const bs = box.querySelectorAll(".ans");
+    if (m.rd) { bs.forEach((b) => b.classList.add("dim")); setTimeout(() => bs.forEach((b) => b.classList.remove("dim")), m.rd); }
+    bs.forEach((b) => b.onclick = () => {
+      if (sent || Date.now() < openAt) return; sent = true; Sfx.tick();
       b.classList.add("picked"); box.querySelectorAll(".ans").forEach((x) => { if (x !== b) x.classList.add("dim"); });
       this.conn.send({ t: "cans", id: m.id, choice: +b.dataset.i });
     });
@@ -493,7 +530,7 @@
       if (r) { r.textContent = (role === "h" ? "🎯 PEMBURU" : "🏃 PELARI") + (fl & F.STUN ? " 💫" : fl & F.SHIELD ? " 🛡️" : fl & F.DASH ? " ⚡" : fl & F.SLOW ? " 🐌" : ""); r.className = role === "h" ? "cs-rh" : "cs-rr"; }
       const s = document.getElementById("csSc"); if (s) s.textContent = `💯 ${m.d[b + 3]}`;
       const msg = document.getElementById("csMsg");
-      if (msg) msg.textContent = fl & F.STUN ? "Bersiap… sebentar lagi mengejar!" : role === "h" ? "Kejar & sentuh pelari!" : "Kabur dari lingkar merah!";
+      if (msg) msg.textContent = fl & F.STUN ? "Bersiap… sebentar lagi mengejar!" : fl & F.AFK ? "💤 Kamu diam — gerak agar poin jalan!" : role === "h" ? (fl & F.RAGE ? "🔥 Makin cepat! Kejar pelari!" : "Kejar & sentuh pelari!") : "Kabur dari lingkar merah!";
     }
     const tl = document.getElementById("csTl"); if (tl) { tl.textContent = `⏱ ${m.tl}`; tl.classList.toggle("low", m.tl <= 10); }
   };
