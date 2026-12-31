@@ -62,6 +62,20 @@ Saat klik **Jadi Host**, pilih salah satu:
   papan balapan langsung; akhir game menampilkan "kalimat paling menjebak", rapor per materi & daftar kesalahan tiap
   peserta. Pokayoke: letak kesalahan tidak pernah dikirim ke HP sebelum menjawab, ketukan < 1 detik ditolak, sekali
   ketuk terkunci. Tambah kalimat di `editor-bank.js`: tandai bagian salah dengan `[ ]`, perbaikan `""` = dihapus.
+- **🌐 Juragan Website** (`web.js`) — game strategi + quiz. Tiap peserta punya website. Tiap ronde: soal (benar = 3 ⚡
+  +1 cepat +1 beruntun, salah = 1 ⚡) → event algoritma diumumkan (Core Update, Tren Viral, Serangan Spam, Mobile-First,
+  Musim Kolaborasi, Diskon Iklan, Konten Segar, Pembersihan Iklan) → peserta membelanjakan energi: ✍️ Artikel, 🔧 Optimasi,
+  🔗 Backlink, 📣 Iklan, 🛡️ Perisai, 🤝 Guest Post (saling pilih = bonus otoritas untuk keduanya) → trafik dihitung host.
+  Ronde final ×2. Akhir game: podium, penghargaan (Raja Konten, Raja Backlink, Kolaborator Ulung, …) & grafik trafik.
+
+### Ekosistem pemain & ikon
+- **🪪 Profil pemain** (`profile.js`) — tersimpan di perangkat (localStorage `cq-prof-v1`). Semua mode memberi XP saat game
+  selesai (ikut main, peringkat, juara/podium, game pertama hari ini, hari beruntun, prestasi khusus mode). Level 1–99 dengan
+  gelar (Pemula → Legenda), 19 lencana, riwayat 15 game, mode favorit. Kartu "+XP / naik level / lencana baru" muncul
+  otomatis di layar akhir HP; tombol Profil ada di ruang tunggu & beranda; level pemain tampil di lobby host.
+  Pokayoke: tiap game punya ID (`gid`) sehingga XP tidak dobel, data divalidasi saat dibaca, level dari HP dibatasi di host.
+- **🎨 Ikon SVG** (`icons.js`) — set ikon garis orisinal & seragam untuk kartu mode, ticker beranda, lencana & profil
+  (`CQ_ICON(key)`, warna per mode `CQ_ICON_COLOR(key)`). Mode baru: tambahkan path di `icons.js` + id kartu di `profile.js`.
 - Mode baru mendaftar lewat registry `window.CQ.modes[mode] = { name, start, join, msgs, msg, label }` (tanpa menambah kode di app.js).
 - **✍️ Studio Artikel** (`artikel.js`, `artikel-cases.js`) — studi kasus penulisan dari **15 platform** (30 topik): peserta menulis **judul SEO, meta description,
   sub bab (H2), alt text gambar, atau paragraf pembuka 4 kalimat**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi,

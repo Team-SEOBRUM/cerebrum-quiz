@@ -495,7 +495,8 @@
   // =========================================================
   //  HOME
   // =========================================================
-  const HOME_MODES = ["🧠 Quiz Interaktif", "📖 Arena Baca", "🕵️ Editor Jeli", "💣 Bom Waktu", "🎰 Taruhan Pintar", "🏎️ Balap Kilat", "🏃 Kejar-Kejaran", "🏆 Piala Duo", "✍️ Studio Artikel", "⚔️ Duel Penulis", "🍪 Tantangan Dalgona", "🗺️ Balapan Peta", "🪢 Tarik Tambang", "🔎 SEO Squad"];
+  const HOME_MODES = [["classic", "Quiz Interaktif"], ["web", "Juragan Website"], ["baca", "Arena Baca"], ["editor", "Editor Jeli"], ["bomb", "Bom Waktu"], ["bet", "Taruhan Pintar"], ["race", "Balap Kilat"], ["chase", "Kejar-Kejaran"], ["duo", "Piala Duo"], ["artikel", "Studio Artikel"], ["writer", "Duel Penulis"], ["dalgona", "Tantangan Dalgona"], ["map", "Balapan Peta"], ["squad", "Tarik Tambang"], ["seo", "SEO Squad"]];
+  const hmIco = (k) => (window.CQ_ICON ? `<i style="color:${window.CQ_ICON_COLOR(k)}">${window.CQ_ICON(k)}</i>` : "");
   function greet() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
   function home(prefillPin = "") {
     Music.stop(); document.getElementById("lbFab")?.remove();
@@ -514,7 +515,7 @@
           <button class="btn white" id="hostBtn">Jadi Host</button>
           <button class="btn outline" id="soloBtn">Main Solo</button>
         </div>
-        <div class="hm-modes" aria-label="Pilihan mode permainan"><div class="hm-track">${[0, 1].map((k) => HOME_MODES.map((m) => `<span${k ? ' aria-hidden="true"' : ""}>${m}</span>`).join("")).join("")}</div></div>
+        <div class="hm-modes" aria-label="Pilihan mode permainan"><div class="hm-track">${[0, 1].map((k) => HOME_MODES.map(([ic, m]) => `<span${k ? ' aria-hidden="true"' : ""}>${hmIco(ic)}${m}</span>`).join("")).join("")}</div></div>
         <ol class="hm-steps">
           <li><i>1</i><span><b>Host</b> buka room di layar besar</span></li>
           <li><i>2</i><span><b>Pemain</b> masukkan PIN di HP</span></li>
