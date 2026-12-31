@@ -1793,3 +1793,49 @@ body:has(.bm-q) #kisiFab, body:has(.bm-q) #rcFab, body:has(.tb-phone) #kisiFab, 
 .bc-tips span { padding: 4px 8px; background: var(--bg-2); }
 body:has(.bc-phone) #kisiFab, body:has(.bc-phone) #rcFab, body:has(.bc-prof) #kisiFab, body:has(.bc-prof) #rcFab { display: none; }
 @media (max-width: 860px) { .bc-rev { grid-template-columns: 1fr; } }
+
+/* ---------- 🕵️ Editor Jeli ---------- */
+.mode-card.editor { border-color: #ff8ad8; }
+.ej-host { padding-top: 88px !important; gap: 12px; }
+.ej-board { display: grid; gap: 6px; width: 100%; max-width: 980px; }
+.ej-row { display: grid; grid-template-columns: 36px auto minmax(90px, 180px) 1fr 50px 80px; gap: 10px; align-items: center; padding: 6px 12px; background: var(--bg-3); border: 1px solid var(--line); text-align: left; }
+.ej-row .av { margin-bottom: 10px; }
+.ej-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ej-row.done { border-color: var(--accent); }
+.ej-r { font-weight: 900; text-align: center; }
+.ej-bar { position: relative; height: 18px; background: var(--bg-2); border: 1px solid var(--line); }
+.ej-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ff8ad8, var(--accent)); transition: width .4s; }
+.ej-bar small { position: relative; padding-left: 8px; font-size: 11px; font-weight: 800; color: var(--fg); mix-blend-mode: difference; }
+.ej-st { color: #ff7a3c; font-weight: 900; }
+.ej-pts { font-family: var(--head); font-weight: 900; text-align: right; }
+.ej-feed { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 30px; }
+.ej-feed span { padding: 4px 10px; background: #ff7a3c22; border: 1px solid #ff7a3c; font-size: 14px; }
+.ej-phone { padding: 10px 14px 24px; display: flex; flex-direction: column; gap: 10px; }
+.ej-ask { margin: 0; font-size: 16px; }
+.ej-sent { display: flex; flex-wrap: wrap; gap: 7px; padding: 12px; background: var(--bg-2); border: 1px solid var(--line); }
+.ej-tok { font: inherit; font-size: 19px; padding: 8px 10px; background: var(--bg-3); color: var(--fg); border: 2px solid var(--line); cursor: pointer; }
+.ej-phone.wait .ej-tok { opacity: .45; }
+.ej-tok.picked { border-color: #ff8ad8; background: #ff8ad833; }
+.ej-tok.found { border-color: #f5c542; background: #f5c54233; }
+.ej-tok.miss { border-color: var(--bad); background: #ff5a4733; text-decoration: line-through; }
+.ej-opts { display: grid; gap: 8px; }
+.ej-opt { font: inherit; font-size: 18px; font-weight: 800; padding: 14px; background: var(--bg-3); color: var(--fg); border: 2px solid #ff8ad8; text-align: left; }
+.ej-opt.picked { background: #ff8ad833; }
+.ej-opt.dim { opacity: .4; }
+.ej-opt.right { border-color: var(--accent); background: #d4ff3a22; opacity: 1; }
+.ej-res { display: grid; gap: 5px; padding: 10px 12px; border-left: 4px solid var(--bad); background: var(--bg-3); }
+.ej-res.ok { border-left-color: var(--accent); }
+.ej-res.mid { border-left-color: #f5c542; }
+.ej-res mark, .ej-miss mark, .ej-hc mark { background: #ff5a4733; color: inherit; text-decoration: line-through; padding: 0 3px; }
+.ej-fixed { font-weight: 700; }
+.ej-res small, .ej-miss small, .ej-hc small { color: #f5c542; }
+.ej-hard { width: 100%; max-width: 860px; display: grid; gap: 8px; text-align: left; }
+.ej-hard h3 { margin: 6px 0 0; }
+.ej-hc { padding: 10px 12px; background: var(--bg-3); border-left: 4px solid #ff8ad8; display: grid; gap: 4px; }
+.ej-hc mark { text-decoration: none; background: #ff5a4740; }
+.ej-hh { display: flex; justify-content: space-between; }
+.ej-miss { width: 100%; max-width: 440px; display: grid; gap: 8px; text-align: left; }
+.ej-miss h4 { margin: 0; }
+.ej-how { text-align: left; }
+.ej-how ol { margin: 6px 0 10px; padding-left: 20px; }
+body:has(.ej-phone) #kisiFab, body:has(.ej-phone) #rcFab, body:has(.ej-miss) #kisiFab, body:has(.ej-miss) #rcFab { display: none; }

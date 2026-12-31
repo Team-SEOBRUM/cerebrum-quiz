@@ -55,6 +55,13 @@ Saat klik **Jadi Host**, pilih salah satu:
   profil membaca (terkuat / perlu dilatih + tips). Pokayoke: "selesai membaca" di atas 450 kata/menit ditolak, jawaban
   < 1,5 detik ditolak, bonus baca cepat hanya bila ≥3/4 benar. Bank: 30 teks × 4 soal = 120 soal; tambah teks baru di
   `bacaan.js` (jawaban benar ditulis pertama + kutipan bukti yang persis ada di teks).
+- **🕵️ Editor Jeli** (`editor.js` + bank `editor-bank.js`) — latihan menyunting kalimat (PUEBI & KBBI). Tiap kalimat
+  memuat tepat 1 kesalahan: peserta mengetuk kata yang salah di HP (+40), lalu memilih perbaikannya (+60, bonus cepat
+  ≤30, combo 🔥 beruntun ≤+50). Tanpa menunggu: tiap pemain jalan dengan tempo sendiri dan urutan kalimat diacak per
+  pemain. Materi: kata baku, huruf kapital, tanda baca, penulisan kata, kalimat efektif (80 kalimat). Host melihat
+  papan balapan langsung; akhir game menampilkan "kalimat paling menjebak", rapor per materi & daftar kesalahan tiap
+  peserta. Pokayoke: letak kesalahan tidak pernah dikirim ke HP sebelum menjawab, ketukan < 1 detik ditolak, sekali
+  ketuk terkunci. Tambah kalimat di `editor-bank.js`: tandai bagian salah dengan `[ ]`, perbaikan `""` = dihapus.
 - Mode baru mendaftar lewat registry `window.CQ.modes[mode] = { name, start, join, msgs, msg, label }` (tanpa menambah kode di app.js).
 - **✍️ Studio Artikel** (`artikel.js`, `artikel-cases.js`) — studi kasus penulisan dari **15 platform** (30 topik): peserta menulis **judul SEO, meta description,
   sub bab (H2), alt text gambar, atau paragraf pembuka 4 kalimat**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi,
