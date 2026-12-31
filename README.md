@@ -41,6 +41,14 @@ Saat klik **Jadi Host**, pilih salah satu:
 - **🏎️ Balap Kilat** (`race.js`) — **tanpa menunggu**: tiap pemain dapat aliran soal sendiri. Benar = mobil maju 1 langkah & soal berikutnya langsung muncul,
   3× benar beruntun = 🔥 nitro (+1), salah = 🛠️ mesin mogok 2 detik. Lintasan 10–30 langkah, batas 2–5 menit; setelah juara 1 finis sisa waktu maks 30 detik.
   Anti curang: host menghitung posisi/poin, jawaban <0,8 detik ditolak, 1 jawaban per soal, banjir pesan dibatasi. Bisa puluhan pemain (lajur menyesuaikan).
+- **💣 Bom Waktu** (`bomb.js`) — lempar bom real-time: pemegang bom harus **menjawab benar** lalu memilih teman yang dilempari bom
+  (5 detik, lewat = acak). Sumbu rahasia & acak 16–32 detik; meledak = −1 nyawa (1–3 nyawa), nyawa habis = tersingkir.
+  Pemain lain menjawab **soal perisai** (benar = kebal 9 detik). 1 bom tiap 6 pemain (maks 4). Tidak bisa lempar balik ke pelempar,
+  jawaban <1 detik ditolak, salah = terkunci 2 detik. Bertahan paling akhir = juara. Minimal 3 pemain.
+- **🎰 Taruhan Pintar** (`bet.js`) — topik soal diumumkan dulu, lalu peserta memasang taruhan dari saldo 1.000 koin
+  (10% · 25% · 50% · ALL IN). Benar = +taruhan (+bonus cepat ≤25%), salah = −taruhan; ronde terakhir **RONDE FINAL ×2**.
+  Bangkrut dapat dana darurat 300 koin (maks 2×). Akhir game menampilkan **kalibrasi** keyakinan (🧠 Jitu · 👍 Baik · 🙈 Nekat · 🐢 Terlalu ragu).
+- Mode baru mendaftar lewat registry `window.CQ.modes[mode] = { name, start, join, msgs, msg, label }` (tanpa menambah kode di app.js).
 - **✍️ Studio Artikel** (`artikel.js`, `artikel-cases.js`) — studi kasus penulisan dari **15 platform** (30 topik): peserta menulis **judul SEO, meta description,
   sub bab (H2), alt text gambar, atau paragraf pembuka 4 kalimat**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi,
   dan tempo (⚡ cepat / ⏱️ normal / 🐢 santai). Waktu per tugas sesuai tingkat kesulitan (normal: judul 45 dtk, meta 60, sub bab 60, alt 60, paragraf 120).

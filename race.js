@@ -45,12 +45,12 @@
         <b class="rc-pos">0</b></div>`).join("")}</div>`;
   }
   function trackUpdate(d, target) {
-    document.querySelectorAll("#bkT .bk-lane").forEach((el) => {
+    document.querySelectorAll("#bkT .rc-lane").forEach((el) => {
       const i = +el.dataset.i, v = d[i]; if (!v) return;
-      const car = el.querySelector(".bk-car");
+      const car = el.querySelector(".rc-car");
       car.style.left = `${Math.min(100, (v.pos / target) * 100) * 0.92}%`;
       car.classList.toggle("stall", !!v.st); car.classList.toggle("nitro", !!v.ni); el.classList.toggle("fin", !!v.fin); el.classList.toggle("off", !!v.off);
-      el.querySelector(".bk-pos").textContent = v.fin ? (MEDAL[v.fin - 1] || `#${v.fin}`) : `${v.pos}/${target}`;
+      el.querySelector(".rc-pos").textContent = v.fin ? (MEDAL[v.fin - 1] || `#${v.fin}`) : `${v.pos}/${target}`;
     });
   }
 
@@ -227,7 +227,7 @@
     if (!p.bk) { p.score = p.score || 0; p.bk = newRc(this.deck.length); }
     if (!this.bkRoster.includes(p.key)) {
       this.bkRoster.push(p.key);
-      if (this.phase === "race") { const m = document.querySelector(".bk-main"); if (m) m.innerHTML = trackHtml(this.bkRosterList()); }
+      if (this.phase === "race") { const m = document.querySelector(".rc-main"); if (m) m.innerHTML = trackHtml(this.bkRosterList()); }
     }
     this.bkReady(p, this.phase === "race");
     if (this.phase === "race") this.bkAsk(p, true);
@@ -355,7 +355,7 @@
     box.innerHTML = `<div class="cs-qt">${esc(m.q)}</div>${answerButtons({ a: m.a }, { clickable: true, cls: "p-answers cs-ans" })}`;
     let sent = false; const openAt = Date.now() + (m.rd || 0);
     const bs = box.querySelectorAll(".ans");
-    box._reset = () => { sent = false; bs.forEach((x) => x.classList.remove("picked", "dim")); };
+    box._reset = () => { sent = false; bs.forEach((x) => { x.classList.remove("picked"); x.classList.toggle("dim", Date.now() < openAt); }); };
     if (m.rd) { bs.forEach((b) => b.classList.add("dim")); setTimeout(() => { if (!sent) bs.forEach((b) => b.classList.remove("dim")); }, m.rd); }
     bs.forEach((b) => b.onclick = () => {
       if (sent || Date.now() < openAt) return; sent = true; Sfx.tick();

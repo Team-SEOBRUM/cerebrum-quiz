@@ -383,6 +383,8 @@
   // ---------- Timer helper ----------
   // Jeda global saat ada pemain terputus: semua hitung mundur berhenti sampai dia kembali
   const PAUSE = { on: false, since: 0 };
+  // Registry plugin mode: window.CQ.modes[mode] = { name, start(), join(p), msgs: [tipe pesan HP], msg(p, m), label() }
+  const MODES = {};
   function countdown(seconds, onTick, onDone) {
     let endAt = Date.now() + seconds * 1000, last = null, lt = Date.now();
     const id = setInterval(() => {
@@ -493,7 +495,7 @@
   // =========================================================
   //  HOME
   // =========================================================
-  const HOME_MODES = ["🧠 Quiz Interaktif", "🏎️ Balap Kilat", "🏃 Kejar-Kejaran", "🏆 Piala Duo", "✍️ Studio Artikel", "⚔️ Duel Penulis", "🍪 Tantangan Dalgona", "🗺️ Balapan Peta", "🪢 Tarik Tambang", "🔎 SEO Squad"];
+  const HOME_MODES = ["🧠 Quiz Interaktif", "💣 Bom Waktu", "🎰 Taruhan Pintar", "🏎️ Balap Kilat", "🏃 Kejar-Kejaran", "🏆 Piala Duo", "✍️ Studio Artikel", "⚔️ Duel Penulis", "🍪 Tantangan Dalgona", "🗺️ Balapan Peta", "🪢 Tarik Tambang", "🔎 SEO Squad"];
   function greet() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
   function home(prefillPin = "") {
     Music.stop(); document.getElementById("lbFab")?.remove();
@@ -708,6 +710,7 @@
         else if (this.phase === "question" && !this.answers.has(key)) { this.send(p, this.mode === "map" ? this.mQuestionMsg(p) : this.mode === "duo" && this.pdQuestionMsg ? this.pdQuestionMsg(p) : this.mode === "squad" ? this.sqQuestionMsg(p) : this.mode === "dalgona" ? this.dgQuestionMsg(p) : { ...this.questionMsg(), spectator: this.isPrevWinner(p), ...((RULES.hooks || {}).questionExtra ? (RULES.hooks || {}).questionExtra(this, p, this.deck[this.qi]) : {}) }); this.drawAnswered(); }
         else if (this.mode === "chase" && this.csRoster && this.csJoin && ["intro", "countdown", "chase"].includes(this.phase)) this.csJoin(p);
         else if (this.mode === "artikel" && (this.arRounds || this.phase === "arboard") && this.arJoin) this.arJoin(p);
+        else if (MODES[this.mode] && MODES[this.mode].join) MODES[this.mode].join.call(this, p);
         else if (this.mode === "race" && this.bkRoster && this.bkJoin && ["intro", "countdown", "race"].includes(this.phase)) this.bkJoin(p);
         return;
       }
@@ -718,6 +721,7 @@
         if (this.phase === "lobby") this.drawPlayers(); else this.drawAnswered();
         return;
       }
+      { const M = MODES[this.mode]; if (M && M.msgs && M.msgs.includes(msg.t)) { if (M.msg) { try { M.msg.call(this, [...this.players.values()].find((x) => x.conn === conn), msg); } catch (e) { console.error(e); } } return; } }
       if (msg.t === "asub") { if (this.arMsg) this.arMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "rans") { if (this.bkMsg) this.bkMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
       if (msg.t === "cin" || msg.t === "cdash" || msg.t === "cans") { if (this.csMsg) this.csMsg([...this.players.values()].find((x) => x.conn === conn), msg); return; }
@@ -773,7 +777,7 @@
         ${Room.html("host")}
         <div class="rlog host" id="rlog"></div>
         <div id="players"></div>
-        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${this.mode === "artikel" ? `✍️ Studio Artikel · ${this.arN} sesi · tempo ${this.arTempo || "normal"} (judul ${window.ARTIKEL_SCORE.secOf("judul", this.arTempo)} dtk … paragraf ${window.ARTIKEL_SCORE.secOf("paragraf", this.arTempo)} dtk) · ${this.arApp === "acak" ? "🎲 platform acak" : "platform " + this.arApp} · ${this.arTask === "campur" ? "tugas bergiliran" : "tugas " + this.arTask}` : this.mode === "duo" ? `⚽ Piala Duo · tim 2 orang diacak · ${this.pdPer} soal per babak · ${this.time} detik/soal · minimal 4 pemain` : this.mode === "race" ? `🏎️ Balap Kilat · ${this.bkTarget} langkah · ${this.bkDur / 60} menit · tanpa menunggu · minimal 2 pemain` : this.mode === "chase" ? `🏃 Kejar-Kejaran · ${this.csDur} detik · minimal 2 pemain` : this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
+        <p class="foot" style="margin:auto auto 16px;text-align:center">Klik nama pemain untuk mengeluarkannya. ${MODES[this.mode] && MODES[this.mode].label ? MODES[this.mode].label.call(this) : this.mode === "artikel" ? `✍️ Studio Artikel · ${this.arN} sesi · tempo ${this.arTempo || "normal"} (judul ${window.ARTIKEL_SCORE.secOf("judul", this.arTempo)} dtk … paragraf ${window.ARTIKEL_SCORE.secOf("paragraf", this.arTempo)} dtk) · ${this.arApp === "acak" ? "🎲 platform acak" : "platform " + this.arApp} · ${this.arTask === "campur" ? "tugas bergiliran" : "tugas " + this.arTask}` : this.mode === "duo" ? `⚽ Piala Duo · tim 2 orang diacak · ${this.pdPer} soal per babak · ${this.time} detik/soal · minimal 4 pemain` : this.mode === "race" ? `🏎️ Balap Kilat · ${this.bkTarget} langkah · ${this.bkDur / 60} menit · tanpa menunggu · minimal 2 pemain` : this.mode === "chase" ? `🏃 Kejar-Kejaran · ${this.csDur} detik · minimal 2 pemain` : this.mode === "dalgona" ? `🍯 Tantangan Dalgona · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "squad" ? `🪢 Tim Squad: Tarik Tambang · ${this.sqAssign === "own" ? "🙋 pilih tim sendiri" : "🎲 tim diacak saat mulai"} · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "map" ? `🗺️ Balapan Peta · ${this.nQ} soal · ${this.time} detik/soal` : this.mode === "writer" ? `✍️ Duel Penulis · ${this.perSess} soal + skill · ${this.time} detik/soal` : this.mode === "seo" ? `🔎 SEO Squad · ${SESS.length} ronde × ${this.perSess} soal bergambar · ${this.time} detik/soal` : `🏆 Quiz Interaktif · ${SESS.length} sesi × ${this.perSess} soal · ${this.time} detik/soal`}</p>`);
       try { new QRCode(document.getElementById("qr"), { text: this.joinUrl(), width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M }); } catch {}
       document.getElementById("nextBtn").onclick = () => this.start();
       if (this._auto) { clearInterval(this._auto.id); this._auto = null; }
@@ -895,6 +899,7 @@
 
     // ---- Game ----
     start() {
+      if (MODES[this.mode] && MODES[this.mode].start) return MODES[this.mode].start.call(this);
       if (this.mode === "map") return this.mStart();
       if (this.mode === "squad" && this.sqStart) return this.sqStart();
       if (this.mode === "dalgona" && this.dgStart) return this.dgStart();
@@ -2056,7 +2061,7 @@
     const s = H && H.src, t = s && s.typeObjs && s.typeObjs.find((x) => x.k === cat), x = SESS.find((y) => y.cat === cat);
     return (t && (t.nama || t.name)) || (x && x.name) || String(cat || "Umum");
   }
-  window.CQ = { Room, srcPool, catName, validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
+  window.CQ = { modes: MODES, Room, srcPool, catName, validQ, safeDeck, Host, Player, render, esc, avHtml, cleanAv, Sfx, Music, toast, confetti, countdown, answerButtons, shuffle, pick, calcPoints, settingsCard, MEDALS, setSessions, READ_SECS, readThenCountdown, explainOf, explainHtml, whoHtml, react, fx, sweep , memeHtml, hostQDecor, setQbg, qnoHtml, boardHtml};
 
   // ---------- Start ---------- (tunggu semua script, termasuk map.js, selesai dimuat)
   const boot = () => {
