@@ -48,6 +48,13 @@ Saat klik **Jadi Host**, pilih salah satu:
 - **🎰 Taruhan Pintar** (`bet.js`) — topik soal diumumkan dulu, lalu peserta memasang taruhan dari saldo 1.000 koin
   (10% · 25% · 50% · ALL IN). Benar = +taruhan (+bonus cepat ≤25%), salah = −taruhan; ronde terakhir **RONDE FINAL ×2**.
   Bangkrut dapat dana darurat 300 koin (maks 2×). Akhir game menampilkan **kalibrasi** keyakinan (🧠 Jitu · 👍 Baik · 🙈 Nekat · 🐢 Terlalu ragu).
+- **📖 Arena Baca** (`baca.js` + bank `bacaan.js`) — latihan pemahaman bacaan. Peserta membaca teks orisinal di HP
+  (kecepatan baca dihitung dalam kata/menit), lalu langsung menjawab 4 soal: ide pokok, informasi tersurat, makna kata,
+  simpulan, tujuan & judul — dengan tempo masing-masing. Host memilih jumlah teks, tema (6 tema), tingkat kesulitan, dan
+  apakah teks ditutup saat menjawab (poin ×1,25). Pembahasan menandai **kutipan bukti** di teks; akhir game menampilkan
+  profil membaca (terkuat / perlu dilatih + tips). Pokayoke: "selesai membaca" di atas 450 kata/menit ditolak, jawaban
+  < 1,5 detik ditolak, bonus baca cepat hanya bila ≥3/4 benar. Bank: 30 teks × 4 soal = 120 soal; tambah teks baru di
+  `bacaan.js` (jawaban benar ditulis pertama + kutipan bukti yang persis ada di teks).
 - Mode baru mendaftar lewat registry `window.CQ.modes[mode] = { name, start, join, msgs, msg, label }` (tanpa menambah kode di app.js).
 - **✍️ Studio Artikel** (`artikel.js`, `artikel-cases.js`) — studi kasus penulisan dari **15 platform** (30 topik): peserta menulis **judul SEO, meta description,
   sub bab (H2), alt text gambar, atau paragraf pembuka 4 kalimat**. Host memilih platform tertentu atau 🎲 acak, jenis tugas (atau bergiliran), 3–8 sesi,

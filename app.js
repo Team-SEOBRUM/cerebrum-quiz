@@ -495,7 +495,7 @@
   // =========================================================
   //  HOME
   // =========================================================
-  const HOME_MODES = ["🧠 Quiz Interaktif", "💣 Bom Waktu", "🎰 Taruhan Pintar", "🏎️ Balap Kilat", "🏃 Kejar-Kejaran", "🏆 Piala Duo", "✍️ Studio Artikel", "⚔️ Duel Penulis", "🍪 Tantangan Dalgona", "🗺️ Balapan Peta", "🪢 Tarik Tambang", "🔎 SEO Squad"];
+  const HOME_MODES = ["🧠 Quiz Interaktif", "📖 Arena Baca", "💣 Bom Waktu", "🎰 Taruhan Pintar", "🏎️ Balap Kilat", "🏃 Kejar-Kejaran", "🏆 Piala Duo", "✍️ Studio Artikel", "⚔️ Duel Penulis", "🍪 Tantangan Dalgona", "🗺️ Balapan Peta", "🪢 Tarik Tambang", "🔎 SEO Squad"];
   function greet() { const h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
   function home(prefillPin = "") {
     Music.stop(); document.getElementById("lbFab")?.remove();

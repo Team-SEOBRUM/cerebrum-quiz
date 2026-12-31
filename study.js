@@ -212,7 +212,10 @@ ${rows}${key}<button class="pr" onclick="print()">🖨️ Cetak / Simpan PDF</bu
     };
   };
   // Kisi-kisi = cetak biru materi dari bank soal quiz: topik, porsi, level & pokok bahasan (BUKAN soal/kunci).
+  // mode khusus (Studio Artikel, Arena Baca, …) memasang kisiBuild sendiri sebelum file ini dimuat → dirantai, bukan ditimpa
+  const kisiMode = Host.kisiBuild;
   Host.kisiBuild = function () {
+    if (kisiMode) { try { const r = kisiMode.call(this); if (r) return r; } catch (e) { console.warn("kisi mode", e); } }
     let pool = [];
     try { pool = C.safeDeck(C.srcPool(this), "kisi"); } catch { pool = []; }
     if (!pool.length) return null;
